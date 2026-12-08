@@ -214,5 +214,89 @@
   "dispatcher": "movetoworkspacesilent",
   "arg": "3",
   "description": "Move window silently to workspace 3"
+ },
+ {
+  "locked": false,
+  "mouse": false,
+  "release": false,
+  "repeat": false,
+  "modmask": 65,
+  "submap": "",
+  "key": "left",
+  "dispatcher": "swapwindow",
+  "arg": "l",
+  "description": "Swap window to the left"
+ },
+ {
+  "locked": false,
+  "mouse": false,
+  "release": false,
+  "repeat": false,
+  "modmask": 65,
+  "submap": "",
+  "key": "right",
+  "dispatcher": "swapwindow",
+  "arg": "r",
+  "description": "Swap window to the right"
+ },
+ {
+  "locked": false,
+  "mouse": false,
+  "release": false,
+  "repeat": false,
+  "modmask": 72,
+  "submap": "",
+  "key": "left",
+  "dispatcher": "movewindoworgroup",
+  "arg": "l",
+  "description": "Move window to group on left"
+ },
+ {
+  "locked": false,
+  "mouse": false,
+  "release": false,
+  "repeat": false,
+  "modmask": 72,
+  "submap": "",
+  "key": "right",
+  "dispatcher": "movewindoworgroup",
+  "arg": "r",
+  "description": "Move window to group on right"
+ },
+ {
+  "locked": false,
+  "mouse": false,
+  "release": false,
+  "repeat": false,
+  "modmask": 72,
+  "submap": "",
+  "key": "up",
+  "dispatcher": "movewindoworgroup",
+  "arg": "u",
+  "description": "Move window to group on top"
+ },
+ {
+  "locked": false,
+  "mouse": false,
+  "release": false,
+  "repeat": false,
+  "modmask": 72,
+  "submap": "",
+  "key": "down",
+  "dispatcher": "movewindoworgroup",
+  "arg": "d",
+  "description": "Move window to group on bottom"
+ },
+ {
+  "locked": false,
+  "mouse": false,
+  "release": false,
+  "repeat": false,
+  "modmask": 64,
+  "submap": "",
+  "key": "G",
+  "dispatcher": "togglegroup",
+  "arg": "",
+  "description": "Toggle window grouping"
  }
 ]

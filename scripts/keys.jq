@@ -63,17 +63,18 @@ def relevant:
 
 def dkey($arrow):
   gsub("[0-9]+"; "#")
-  | (if $arrow then gsub("\\b(left|right|above|below|up|down)\\b"; "") else . end)
-  | gsub("\\s+"; " ") | sub("^ "; "") | sub(" $"; "");
+  | (if $arrow then gsub("\\b(left|right|above|below|up|down|top|bottom)\\b"; "") else . end)
+  | gsub("\\s+"; " ") | sub("^ "; "") | sub(" $"; "")
+  | (if $arrow then sub("( (to|on|the|in|towards|at|of))+$"; "") else . end);
 
 # Lower number = shown first.
 def prio:
   ascii_downcase as $d
   | if ($d | test("workspace")) then 8
+    elif ($d | test("group")) then 4
     elif ($d | test("close|kill|full ?screen|float|pop")) then 0
-    elif ($d | test("split|pin|group|swap|tab")) then 1
-    elif ($d | test("focus")) then 2
-    elif ($d | test("move|resize|width|size")) then 3
+    elif ($d | test("focus|split|pin")) then 1
+    elif ($d | test("swap|move|resize|width|size")) then 2
     else 5 end;
 
 def prefix($ms): if $ms == "" then "" else $ms + "+" end;

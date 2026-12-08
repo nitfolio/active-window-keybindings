@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- Fix: arrow-key families no longer leave dangling words ("Swap window to the" -> "Swap window", "Move window to group on" -> "Move window to group"); top/bottom variants merge with left/right.
+- Window section now lists focus, split and pin before swap/move/resize, with group and workspace binds last.
+
 ## 1.0.0
 
 First release. Tested on Omarchy 4.5+ with Hyprland.

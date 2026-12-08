@@ -14,7 +14,7 @@ Requires Omarchy 4.5+ (Quattro shell), `jq` and `hyprctl` (both stock).
 ## Quick install
 
 ```sh
-unzip active-window-keybindings-1.0.0.zip && cd active-window-keybindings
+unzip active-window-keybindings-1.0.1.zip && cd active-window-keybindings
 ./install.sh
 ```
 

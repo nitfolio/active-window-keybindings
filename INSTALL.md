@@ -11,7 +11,7 @@ Default hotkey: **Super + Shift + K** (toggles the bar on and off)
 
 ```bash
 cd ~/Downloads
-unzip active-window-keybindings-1.0.0.zip
+unzip active-window-keybindings-1.0.1.zip
 cd active-window-keybindings
 ./install.sh
 ```
@@ -63,7 +63,7 @@ hyprctl reload && omarchy restart shell
 
 ```bash
 # 1. Put the plugin in place
-unzip active-window-keybindings-1.0.0.zip -d /tmp
+unzip active-window-keybindings-1.0.1.zip -d /tmp
 mkdir -p ~/.config/omarchy/plugins
 cp -r /tmp/active-window-keybindings ~/.config/omarchy/plugins/io.github.nitfolio.active-window-keybindings
 chmod +x ~/.config/omarchy/plugins/io.github.nitfolio.active-window-keybindings/scripts/collect.sh
