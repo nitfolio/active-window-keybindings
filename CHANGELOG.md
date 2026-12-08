@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.3
+
+- Security review fixes for the optional installer and uninstaller:
+  - `install.sh` now stages and validates the new copy before changing anything installed, moves an existing install to a hidden backup instead of deleting it, restores it if enabling fails, and refuses to replace a git checkout made by `omarchy plugin add`.
+  - Removed the migration for the pre-release `window-keys` ID. The installer no longer deletes other plugin folders or rewrites other bindings.
+  - `--no-bind` now never touches `bindings.lua` or reloads Hyprland.
+  - When adding the hotkey, only this plugin's own marker and line are appended; if Hyprland rejects the change, the previous `bindings.lua` is restored.
+  - `uninstall.sh` removes the marker and the line after it only when that line is this plugin's own binding, restores `bindings.lua` if Hyprland rejects the change, and moves a leftover plugin folder aside instead of deleting it.
+  - Installer tests expanded from 31 to 51 checks.
+
+- Fix: keys bound by keycode (for example Super+Shift+`) now show their key name instead of `code:49`; letters, punctuation and the number row are mapped (US layout).
+
 ## 1.0.2
 
 - Docs: README rewritten to the marketplace layout (features, requirements, install, usage, update, remove, safety model, validation); `PUBLISH.md` updated with the marketplace's category and tag rules.

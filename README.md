@@ -46,7 +46,7 @@ omarchy menu keybindings --print | grep "SUPER SHIFT + K"
 
 ### Optional: one-command installer
 
-`install.sh` does the same thing and also adds the hotkey for you. It validates and enables the plugin, backs up `bindings.lua` before editing it, skips a chord that is already used, and restarts the shell:
+`install.sh` does the same thing and also adds the hotkey for you. It stages and validates a copy **before changing anything**, keeps any previous install as a hidden backup instead of deleting it, skips a chord that is already used, backs up `bindings.lua` before appending this plugin's own line, and restores it if Hyprland rejects the change:
 
 ```sh
 git clone https://github.com/nitfolio/active-window-keybindings.git
@@ -54,7 +54,7 @@ cd active-window-keybindings
 ./install.sh                          # or: ./install.sh --key "SUPER + ALT + L"
 ```
 
-Options: `--key "MODS + KEY"`, `--no-bind` (leave `bindings.lua` alone), `--no-restart`.
+Options: `--key "MODS + KEY"`, `--no-bind` (never touches `bindings.lua`), `--no-restart`.
 
 More detail, a manual install and troubleshooting are in [INSTALL.md](INSTALL.md).
 
@@ -99,7 +99,7 @@ omarchy plugin update io.github.nitfolio.active-window-keybindings
 omarchy plugin remove io.github.nitfolio.active-window-keybindings
 ```
 
-Then delete the hotkey line from `~/.config/hypr/bindings.lua` and reload (`hyprctl reload`). If you used `install.sh`, you can run `uninstall.sh` instead; it removes the plugin and the hotkey line it added. Your own `apps.json` is never deleted.
+Then delete the hotkey line from `~/.config/hypr/bindings.lua` and reload (`hyprctl reload`). If you used `install.sh`, you can run `uninstall.sh` instead; it removes the plugin and only the exact hotkey lines the installer added, with a backup and automatic rollback. Your own `apps.json` is never deleted.
 
 ## Safety model
 
@@ -108,7 +108,7 @@ Plugins run unsandboxed inside the Omarchy shell, so review the code before enab
 - `scripts/collect.sh` runs read-only `hyprctl activewindow`, `hyprctl monitors` and `hyprctl binds` queries and reads `apps.json` and the theme's `colors.toml`. It uses `jq` to build the list.
 - `Overlay.qml` draws the bar and runs only that script.
 - No network access, no `sudo`, no downloads, no files written, and no changes to your configuration.
-- `install.sh` is optional and is the only thing that edits a user file: `~/.config/hypr/bindings.lua`, with a timestamped backup, and only when you run it.
+- `install.sh` is optional and is the only thing that edits a user file: `~/.config/hypr/bindings.lua`, with a timestamped backup and automatic rollback, only when you run it, never with `--no-bind`, and it appends only its own two lines. It does not delete existing installs; it moves them to a hidden backup. `uninstall.sh` removes only those exact lines.
 
 ## Local validation
 
@@ -124,7 +124,3 @@ After editing `Overlay.qml`, run `omarchy restart shell`. Changes to `scripts/` 
 ## License
 
 MIT. See [LICENSE](LICENSE).
-
-## Credits
-
-The idea and testing are by Nitin Kulkarni ([@nitfolio](https://github.com/nitfolio)). The code, documentation and installer were developed entirely with [Claude](https://claude.ai) (Anthropic).

@@ -15,48 +15,27 @@ cd active-window-keybindings
 ./install.sh
 ```
 
-(From a downloaded zip instead: `unzip active-window-keybindings-1.0.2.zip && cd active-window-keybindings && ./install.sh`.)
+(From a downloaded zip instead: `unzip active-window-keybindings-1.0.3.zip && cd active-window-keybindings && ./install.sh`.)
 
-The installer does everything in order:
+The installer is careful about your existing setup:
 
-1. copies the plugin to `~/.config/omarchy/plugins/io.github.nitfolio.active-window-keybindings`
-2. runs `omarchy plugin validate`
-3. runs `omarchy plugin enable` and `omarchy-shell shell rescanPlugins`
-4. adds the hotkey to `~/.config/hypr/bindings.lua` (backs the file up first, never adds it twice, skips it if the chord is already used) and reloads Hyprland
+1. stages a copy in a temporary folder and runs `omarchy plugin validate` on it, **before anything installed is changed**
+2. if a previous copy is installed, moves it to a hidden backup folder next to it (never deletes it, and moves it back if the new copy cannot be enabled)
+3. runs `omarchy-shell shell rescanPlugins` and `omarchy plugin enable`
+4. adds the hotkey to `~/.config/hypr/bindings.lua`: backs the file up first, never adds it twice, skips a chord that is already used, appends only this plugin's own two lines, and **restores your previous file if Hyprland rejects the change**
 5. restarts the Omarchy shell
+
+If the plugin folder is a git checkout made by `omarchy plugin add`, the installer leaves it alone and tells you to use `omarchy plugin update` instead.
 
 Options:
 
 | Option | Effect |
 | --- | --- |
 | `--key "SUPER + ALT + L"` | use another chord (format: `MODS + KEY`) |
-| `--no-bind` | do not touch `bindings.lua` |
+| `--no-bind` | never touch `bindings.lua` (read-only) |
 | `--no-restart` | do not restart the shell |
 
 Then focus any window and press **Super+Shift+K**. A translucent bar appears at the bottom of that window. Press the chord again to hide it.
-
----
-
-## Upgrading from the earlier "Window Keys" test install
-
-If you installed the pre-release `io.github.nitfolio.window-keys`, just run `./install.sh` from this package. It will:
-
-- disable, remove and delete the old plugin,
-- repoint your existing Super+Shift+K line in `bindings.lua` to the new plugin (backup saved first),
-- install and enable Active Window Keybindings, then restart the shell.
-
-Your app shortcuts file at `~/.config/omarchy/window-keys/apps.json` is still read (the new location is `~/.config/omarchy/active-window-keybindings/apps.json` and wins if both exist).
-
-To remove the old plugin by hand instead:
-
-```bash
-omarchy plugin disable io.github.nitfolio.window-keys
-omarchy plugin remove io.github.nitfolio.window-keys
-rm -rf ~/.config/omarchy/plugins/io.github.nitfolio.window-keys
-cp ~/.config/hypr/bindings.lua ~/.config/hypr/bindings.lua.bak
-sed -i '/io.github.nitfolio.window-keys/d' ~/.config/hypr/bindings.lua
-hyprctl reload && omarchy restart shell
-```
 
 ---
 
@@ -64,7 +43,7 @@ hyprctl reload && omarchy restart shell
 
 ```bash
 # 1. Put the plugin in place
-unzip active-window-keybindings-1.0.2.zip -d /tmp
+unzip active-window-keybindings-1.0.3.zip -d /tmp
 mkdir -p ~/.config/omarchy/plugins
 cp -r /tmp/active-window-keybindings ~/.config/omarchy/plugins/io.github.nitfolio.active-window-keybindings
 chmod +x ~/.config/omarchy/plugins/io.github.nitfolio.active-window-keybindings/scripts/collect.sh
@@ -165,7 +144,7 @@ After changing `Overlay.qml` by hand, run `omarchy restart shell` (the shell kee
 ~/.config/omarchy/plugins/io.github.nitfolio.active-window-keybindings/uninstall.sh
 ```
 
-This disables and removes the plugin and deletes the hotkey line the installer added. If you added the hotkey by hand, delete that line from `~/.config/hypr/bindings.lua` yourself. Your `~/.config/omarchy/active-window-keybindings/apps.json` is kept.
+This disables and removes the plugin. It removes the hotkey only if the exact two lines the installer added are still there (the marker comment and this plugin's own `o.bind(...)` line); anything else is left in place with a warning. It backs up `bindings.lua` first and restores it if Hyprland rejects the change. Nothing is deleted outright: a leftover plugin folder is moved to a hidden backup. If you added the hotkey by hand, delete that line yourself. Your `~/.config/omarchy/active-window-keybindings/apps.json` is kept.
 
 ---
 

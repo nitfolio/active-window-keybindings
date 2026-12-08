@@ -298,5 +298,17 @@
   "dispatcher": "togglegroup",
   "arg": "",
   "description": "Toggle window grouping"
+ },
+ {
+  "locked": false,
+  "mouse": false,
+  "release": false,
+  "repeat": false,
+  "modmask": 65,
+  "submap": "",
+  "key": "code:49",
+  "dispatcher": "movetoworkspacesilent",
+  "arg": "special:quake",
+  "description": "Move window to Quake console"
  }
 ]

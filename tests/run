@@ -30,6 +30,7 @@ check "keys: swap arrows tidy"            bash -c "$C keys Alacritty | jq -e '[.
 check "keys: group arrows merged + tidy"  bash -c "$C keys Alacritty | jq -e '[.sections[].items[]] | any(.keys==\"Super+Alt+←/→/↑/↓\" and .desc==\"Move window to group\")'"
 check "keys: no dangling words"           bash -c "! $C keys Alacritty | jq -e '.sections[].items[] | select(.desc|test(\" (the|on|to|in)\$\"))'"
 check "keys: focus ranks above group"     bash -c "$C keys Alacritty | jq -e '[.sections[]|select(.title==\"Window\")|.items[].desc] as \$d | (\$d|index(\"Move window focus\")) < (\$d|index(\"Toggle window grouping\"))'"
+check "keys: punctuation keycode mapped"  bash -c "$C keys Alacritty | jq -e '[.sections[].items[]] | any(.keys==(\"Super+Shift+\" + ([96]|implode)) and .desc==\"Move window to Quake console\")'"
 check "keys: modifiers decoded"           bash -c "$C keys Alacritty | jq -e '[.sections[].items[].keys] | index(\"Super+W\") != null'"
 check "keys: unknown app -> hint"         bash -c "$C keys SomethingElse | jq -e '.hasApp==false and (.hint|length>0)'"
 check "keys: colors have fallbacks"       bash -c "$C keys Alacritty | jq -e '.colors.accent|test(\"^#[0-9a-f]{6}\$\")'"

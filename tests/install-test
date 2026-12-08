@@ -1,22 +1,26 @@
 #!/usr/bin/env bash
-# Tests install.sh / uninstall.sh against fake `omarchy`, `omarchy-shell` and `hyprctl`.
+# Tests install.sh / uninstall.sh against fake `omarchy`, `omarchy-shell`, `hyprctl`.
 # Runs entirely inside a temp HOME; touches nothing real.
 set -u
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
 T="$(mktemp -d)"
-export HOME="$T/home" XDG_CONFIG_HOME="$T/home/.config" LOG="$T/calls.log"
+export HOME="$T/home" XDG_CONFIG_HOME="$T/home/.config" LOG="$T/calls.log" RETRY_SLEEP=0
 mkdir -p "$XDG_CONFIG_HOME/hypr" "$T/bin"
-: > "$LOG"
 BL="$XDG_CONFIG_HOME/hypr/bindings.lua"
 ID="io.github.nitfolio.active-window-keybindings"
-DEST="$XDG_CONFIG_HOME/omarchy/plugins/$ID"
+PL="$XDG_CONFIG_HOME/omarchy/plugins"
+DEST="$PL/$ID"
+BASE=$'-- my bindings\no.bind("SUPER + J", "x", "true")\n'
 
 cat > "$T/bin/omarchy" <<'F'
 #!/usr/bin/env bash
 echo "omarchy $*" >> "$LOG"
-[[ "$1 $2" == "menu keybindings" ]] && cat "${KEYLIST:-/dev/null}"
-if [[ "$1 $2" == "plugin enable" && ! -f "$LOG.rescanned" ]]; then echo "not known; run rescanPlugins" >&2; exit 1; fi
+case "$1 $2" in
+  "menu keybindings") cat "${KEYLIST:-/dev/null}" ;;
+  "plugin validate") [[ -n "${FAIL_VALIDATE:-}" ]] && { echo "invalid manifest" >&2; exit 1; } ;;
+  "plugin enable")   if [[ -n "${FAIL_ENABLE:-}" || ! -f "$LOG.rescanned" ]]; then echo "not known" >&2; exit 1; fi ;;
+esac
 exit 0
 F
 cat > "$T/bin/omarchy-shell" <<'F'
@@ -25,82 +29,153 @@ echo "omarchy-shell $*" >> "$LOG"; [[ "$2" == "rescanPlugins" ]] && touch "$LOG.
 F
 cat > "$T/bin/hyprctl" <<'F'
 #!/usr/bin/env bash
-echo "hyprctl $*" >> "$LOG"; exit 0
+echo "hyprctl $*" >> "$LOG"
+BL="$XDG_CONFIG_HOME/hypr/bindings.lua"
+has_toggle() { grep -q "omarchy-shell shell toggle" "$BL" 2>/dev/null; }
+case "$1" in
+  reload)       [[ -n "${FAIL_RELOAD_ALWAYS:-}" ]] && exit 1; [[ -n "${FAIL_RELOAD:-}" ]] && has_toggle && exit 1; exit 0 ;;
+  configerrors) [[ -n "${ERR_TEXT:-}" ]] && has_toggle && echo "$ERR_TEXT"; exit 0 ;;
+esac
+exit 0
 F
 chmod +x "$T/bin/"*
 export PATH="$T/bin:$PATH"
 
 pass=0; fail=0
 check() { local n="$1"; shift; if "$@" >/dev/null 2>&1; then pass=$((pass+1)); echo "ok   $n"; else fail=$((fail+1)); echo "FAIL $n"; fi; }
-count() { grep -cF "omarchy-shell shell toggle $ID" "$BL"; }
+count()  { grep -cF "omarchy-shell shell toggle $ID" "$BL"; }
+reset()  { rm -rf "$PL" "$XDG_CONFIG_HOME/omarchy" "$BL".bak.* "$LOG" "$LOG.rescanned"; mkdir -p "$PL"; : > "$LOG"; printf '%s' "$BASE" > "$BL"; unset FAIL_VALIDATE FAIL_ENABLE FAIL_RELOAD FAIL_RELOAD_ALWAYS ERR_TEXT KEYLIST; }
+run()    { "$ROOT/$1" "${@:2}" >"$T/out" 2>&1; echo $? > "$T/rc"; }
+rc()     { cat "$T/rc"; }
+lineno() { grep -n -- "$1" "$LOG" | head -1 | cut -d: -f1; }
 
-printf -- '-- my bindings\no.bind("SUPER + J", "x", "true")\n' > "$BL"
+# ---------------------------------------------------------------- fresh install
+reset
+run install.sh
+check "install: exits ok"                    test "$(rc)" = 0
+check "install: copies overlay + scripts"    test -f "$DEST/Overlay.qml" -a -x "$DEST/scripts/collect.sh"
+check "install: leaves tests out"            test ! -e "$DEST/tests"
+check "install: leaves no staging folder"    bash -c "! ls -A $XDG_CONFIG_HOME/omarchy | grep -q stage"
+check "install: validates the staged copy"   bash -c "grep -q 'plugin validate .*stage' $LOG"
+check "install: validate runs before enable" bash -c "[ \$(grep -n 'plugin validate' $LOG | head -1 | cut -d: -f1) -lt \$(grep -n 'plugin enable' $LOG | head -1 | cut -d: -f1) ]"
+check "install: rescan before enable"        bash -c "[ \$(grep -n 'rescanPlugins' $LOG | head -1 | cut -d: -f1) -lt \$(grep -n 'plugin enable' $LOG | head -1 | cut -d: -f1) ]"
+check "install: adds hotkey once"            test "$(count)" = 1
+check "install: keeps old bindings"          grep -q 'SUPER + J' "$BL"
+check "install: backs up bindings"           bash -c "ls $BL.bak.* >/dev/null"
+check "install: restarts shell"              grep -q "omarchy restart shell" "$LOG"
 
-# fresh install
-"$ROOT/install.sh" >"$T/out1" 2>&1
-check "install exits ok"                 test -f "$DEST/manifest.json"
-check "install copies overlay + scripts" test -f "$DEST/Overlay.qml" -a -x "$DEST/scripts/collect.sh"
-check "install leaves tests out"         test ! -e "$DEST/tests"
-check "install validates"                grep -q "omarchy plugin validate $DEST" "$LOG"
-check "install enables"                  grep -q "omarchy plugin enable $ID" "$LOG"
-check "rescan happens before enable"     bash -c "r=\$(grep -n 'rescanPlugins' $LOG | head -1 | cut -d: -f1); e=\$(grep -n 'plugin enable' $LOG | head -1 | cut -d: -f1); [ -n \"\$r\" ] && [ \"\$r\" -lt \"\$e\" ]"
-check "install adds hotkey once"         test "$(count)" = 1
-check "install keeps old bindings"       grep -q 'SUPER + J' "$BL"
-check "install backs up bindings"        bash -c "ls $BL.bak.* >/dev/null"
-check "install reloads hyprland"         grep -q "hyprctl reload" "$LOG"
-check "install restarts shell"           grep -q "omarchy restart shell" "$LOG"
+# ---------------------------------------------------------------- re-run keeps previous install
+run install.sh
+check "re-run: hotkey not duplicated"        test "$(count)" = 1
+check "re-run: previous install kept"        bash -c "ls -d $PL/.$ID.bak.* >/dev/null"
 
-# idempotent
-"$ROOT/install.sh" >"$T/out2" 2>&1
-check "re-run does not duplicate hotkey" test "$(count)" = 1
-
-# uninstall
-"$ROOT/uninstall.sh" >"$T/out3" 2>&1
-check "uninstall removes plugin folder"  test ! -e "$DEST"
-check "uninstall removes hotkey"         test "$(count)" = 0
-check "uninstall keeps other bindings"   grep -q 'SUPER + J' "$BL"
-check "uninstall leaves no marker"       bash -c "! grep -q 'active-window-keybindings (added' $BL"
-
-# conflict: chord already taken -> not added
-printf 'SUPER SHIFT + K                     → Something else\n' > "$T/keys.txt"
-KEYLIST="$T/keys.txt" "$ROOT/install.sh" --no-restart >"$T/out4" 2>&1
-check "conflict: hotkey skipped"         test "$(count)" = 0
-check "conflict: warns the user"         grep -qi "already used" "$T/out4"
-check "conflict: plugin still installed" test -f "$DEST/manifest.json"
-
-# custom chord
-KEYLIST="$T/keys.txt" "$ROOT/install.sh" --no-restart --key "SUPER + ALT + L" >"$T/out5" 2>&1
-check "custom chord is bound"            grep -q 'SUPER + ALT + L' "$BL"
-
-# --no-bind leaves file untouched
-"$ROOT/uninstall.sh" >/dev/null 2>&1
+# ---------------------------------------------------------------- --no-bind is read-only for bindings
+reset
+mkdir -p "$PL/io.github.nitfolio.window-keys"; echo keep > "$PL/io.github.nitfolio.window-keys/x"
+printf '%s%s\n' "$BASE" 'o.bind("SUPER + SHIFT + K", "Window keys", "omarchy-shell shell toggle io.github.nitfolio.window-keys")' > "$BL"
 cp "$BL" "$T/before"
-"$ROOT/install.sh" --no-bind --no-restart >"$T/out6" 2>&1
-check "--no-bind leaves bindings alone"  cmp -s "$BL" "$T/before"
+run install.sh --no-bind --no-restart
+check "no-bind: install ok"                  test "$(rc)" = 0
+check "no-bind: bindings.lua untouched"      cmp -s "$BL" "$T/before"
+check "no-bind: no backup of bindings made"  bash -c "! ls $BL.bak.* >/dev/null 2>&1"
+check "no-bind: no hyprctl reload"           bash -c "! grep -q 'hyprctl reload' $LOG"
+check "no-bind: unrelated plugin folder kept" test -f "$PL/io.github.nitfolio.window-keys/x"
 
-# hand-added line is reported, not deleted
+# ---------------------------------------------------------------- validation failure changes nothing
+reset
+mkdir -p "$DEST"; echo mine > "$DEST/sentinel"
+cp "$BL" "$T/before"
+FAIL_VALIDATE=1 run install.sh
+check "validate fails: install fails"        test "$(rc)" != 0
+check "validate fails: old install intact"   test -f "$DEST/sentinel" -a ! -e "$DEST/Overlay.qml"
+check "validate fails: no backup folder"     bash -c "! ls -A $PL | grep -q '\.bak\.'"
+check "validate fails: bindings untouched"   cmp -s "$BL" "$T/before"
+check "validate fails: never enabled"        bash -c "! grep -q 'plugin enable' $LOG"
+check "validate fails: staging cleaned up"   bash -c "! ls -A $XDG_CONFIG_HOME/omarchy | grep -q stage"
+
+# ---------------------------------------------------------------- enable failure restores previous install
+reset
+mkdir -p "$DEST"; echo mine > "$DEST/sentinel"
+cp "$BL" "$T/before"
+FAIL_ENABLE=1 run install.sh
+check "enable fails: install fails"          test "$(rc)" != 0
+check "enable fails: previous install restored" test -f "$DEST/sentinel" -a ! -e "$DEST/Overlay.qml"
+check "enable fails: bindings untouched"     cmp -s "$BL" "$T/before"
+
+# ---------------------------------------------------------------- unowned files are preserved
+reset
+mkdir -p "$DEST"; echo mine > "$DEST/mine.txt"
+run install.sh --no-bind --no-restart
+check "unowned: install ok"                  test "$(rc)" = 0
+check "unowned: user file preserved in backup" bash -c "cat $PL/.$ID.bak.*/mine.txt | grep -q mine"
+
+# ---------------------------------------------------------------- git-managed install is not replaced
+reset
+mkdir -p "$DEST/.git"; echo x > "$DEST/sentinel"
+run install.sh --no-bind --no-restart
+check "git checkout: refused"                test "$(rc)" != 0
+check "git checkout: left intact"            test -f "$DEST/sentinel" -a -d "$DEST/.git"
+check "git checkout: suggests plugin update" grep -q "omarchy plugin update" "$T/out"
+
+# ---------------------------------------------------------------- reload failure rolls bindings back
+reset
+cp "$BL" "$T/before"
+FAIL_RELOAD=1 run install.sh --no-restart
+check "reload fails: plugin still installed" test -f "$DEST/manifest.json"
+check "reload fails: bindings restored"      cmp -s "$BL" "$T/before"
+check "reload fails: user told"              grep -qi "restored" "$T/out"
+
+reset
+cp "$BL" "$T/before"
+ERR_TEXT="Config error in bindings.lua: bad bind" run install.sh --no-restart
+check "new config error: bindings restored"  cmp -s "$BL" "$T/before"
+
+# ---------------------------------------------------------------- conflicts, custom chord, missing file
+reset
+printf 'SUPER SHIFT + K                     → Something else\n' > "$T/keys.txt"
+KEYLIST="$T/keys.txt" run install.sh --no-restart
+check "conflict: hotkey skipped"             test "$(count)" = 0
+check "conflict: warns the user"             grep -qi "already used" "$T/out"
+check "conflict: plugin still installed"     test -f "$DEST/manifest.json"
+reset
+KEYLIST="$T/keys.txt" run install.sh --no-restart --key "SUPER + ALT + L"
+check "custom chord is bound"                grep -q 'SUPER + ALT + L' "$BL"
+reset; rm -f "$BL"
+run install.sh --no-restart
+check "no bindings.lua: prints the line"     grep -q "o.bind(" "$T/out"
+
+# ---------------------------------------------------------------- uninstall
+reset
+run install.sh --no-restart
+run uninstall.sh
+check "uninstall: plugin folder gone"        test ! -e "$DEST"
+check "uninstall: hotkey removed"            test "$(count)" = 0
+check "uninstall: other bindings kept"       grep -q 'SUPER + J' "$BL"
+check "uninstall: marker removed"            bash -c "! grep -q 'added by install.sh' $BL"
+
+reset
+printf '%s\n%s\n%s\n' "$BASE" "-- active-window-keybindings (added by install.sh)" 'o.bind("SUPER + M", "my own thing", "true")' > "$BL"
+cp "$BL" "$T/before"
+run uninstall.sh
+check "uninstall: foreign line after marker kept" cmp -s "$BL" "$T/before"
+check "uninstall: warns about it"            grep -qi "not followed by" "$T/out"
+
+reset
 echo "o.bind(\"SUPER + SHIFT + K\", \"Active window keybindings\", \"omarchy-shell shell toggle $ID\")" >> "$BL"
-"$ROOT/uninstall.sh" >"$T/out7" 2>&1
-check "uninstall warns about manual line" grep -qi "by hand" "$T/out7"
+cp "$BL" "$T/before"
+run uninstall.sh
+check "uninstall: hand-added line kept"      cmp -s "$BL" "$T/before"
+check "uninstall: hand-added line warned"    grep -qi "still in" "$T/out"
 
-# migration from the old "Window Keys" install
-OLD="io.github.nitfolio.window-keys"
-rm -rf "$DEST"; mkdir -p "$XDG_CONFIG_HOME/omarchy/plugins/$OLD"
-printf -- '-- mine\no.bind("SUPER + J", "x", "true")\n\n-- window-keys (added by install.sh)\no.bind("SUPER + SHIFT + K", "Window keys", "omarchy-shell shell toggle %s")\n' "$OLD" > "$BL"
-"$ROOT/install.sh" --no-restart >"$T/out9" 2>&1
-check "migrate: old plugin folder removed" test ! -e "$XDG_CONFIG_HOME/omarchy/plugins/$OLD"
-check "migrate: old plugin disabled+removed" grep -q "omarchy plugin remove $OLD" "$LOG"
-check "migrate: new plugin installed"      test -f "$DEST/manifest.json"
-check "migrate: old id gone from bindings" bash -c "! grep -q 'window-keys' $BL"
-check "migrate: hotkey now on new id"      test "$(count)" = 1
-check "migrate: description updated"       grep -q '"Active window keybindings"' "$BL"
-check "migrate: other bindings kept"       grep -q 'SUPER + J' "$BL"
-"$ROOT/uninstall.sh" >/dev/null 2>&1
-check "migrate: uninstall removes migrated hotkey" test "$(count)" = 0
+reset
+mkdir -p "$DEST"; echo '{"id":"someone.else"}' > "$DEST/manifest.json"
+run uninstall.sh
+check "uninstall: foreign folder untouched"  test -f "$DEST/manifest.json"
 
-# missing bindings file -> prints the line instead of failing
-rm -f "$BL"
-"$ROOT/install.sh" --no-restart >"$T/out8" 2>&1
-check "no bindings.lua: prints the line"  grep -q "o.bind(" "$T/out8"
+reset
+run install.sh --no-restart
+cp "$BL" "$T/before"
+FAIL_RELOAD_ALWAYS=1 run uninstall.sh
+check "uninstall: reload failure restores bindings" cmp -s "$BL" "$T/before"
 
 echo; echo "$pass passed, $fail failed"; rm -rf "$T"; [[ $fail -eq 0 ]]
