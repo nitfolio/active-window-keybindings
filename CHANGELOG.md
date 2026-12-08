@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2
+
+- Docs: README rewritten to the marketplace layout (features, requirements, install, usage, update, remove, safety model, validation); `PUBLISH.md` updated with the marketplace's category and tag rules.
+- Added `.gitignore`.
+
 ## 1.0.1
 
 - Fix: arrow-key families no longer leave dangling words ("Swap window to the" -> "Swap window", "Move window to group on" -> "Move window to group"); top/bottom variants merge with left/right.

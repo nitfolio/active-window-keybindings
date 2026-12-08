@@ -1,42 +1,74 @@
 # Active Window Keybindings
 
-A floating, transparent, click-through bar at the bottom of the **active window** that lists the keybindings relevant to it. Press the hotkey again to hide it.
+A floating, transparent bar at the bottom of the active window that lists the keybindings relevant to it. Press one hotkey to show it, press it again to hide it.
 
 ![Active Window Keybindings over a terminal](preview.png)
 
-It shows two sections:
+## Features
 
-- **App**: shortcuts for the focused app (terminal, browser, editor, …), matched by window class from an editable `apps.json`.
-- **Window**: your Hyprland binds that act on the focused window (close, float, fullscreen, split, focus, move, resize, …), read live from `hyprctl binds` so it always reflects your own config. Numbered and arrow binds are merged (`Super+Shift+1…0`, `Super+←/→/↑/↓`) and workspace binds are listed last.
+- **App shortcuts**: shortcuts for the focused app (terminal, browser, editor, file manager, media player), matched by window class from an editable `apps.json`.
+- **Window keybindings**: your own Hyprland binds that act on the focused window (close, float, fullscreen, split, focus, swap, move, group), read live from `hyprctl binds`, so it always reflects your config.
+- **Tidy output**: number-row binds collapse to `Super+Shift+1…0`, arrow binds to `Super+←/→/↑/↓`, and workspace binds are listed last.
+- **Stays out of the way**: click-through, never takes keyboard focus, and follows the active window (focus change, move, resize) on whichever monitor it is on.
+- **Themed**: colors come from the active Omarchy theme.
+- **Read-only**: no network access, no telemetry, nothing written to disk.
 
-Requires Omarchy 4.5+ (Quattro shell), `jq` and `hyprctl` (both stock).
+## Requirements
 
-## Quick install
+- Omarchy 4.5+ (Quattro shell) with Hyprland
+- `bash`, `jq` and `hyprctl` (all present on a stock Omarchy install)
+- `git`, only for installing from GitHub
 
-```sh
-unzip active-window-keybindings-1.0.1.zip && cd active-window-keybindings
-./install.sh
-```
-
-Then press **Super+Shift+K** over any window. See **[INSTALL.md](INSTALL.md)** for manual and GitHub installs, options, updating, uninstalling and troubleshooting.
-
-From GitHub:
+## Install
 
 ```sh
 omarchy plugin add https://github.com/nitfolio/active-window-keybindings.git --enable
 ```
 
-`omarchy plugin add` does not run install hooks, so also add the hotkey to `~/.config/hypr/bindings.lua`:
+Plugins cannot bind keys themselves, so add the hotkey. Append one line to `~/.config/hypr/bindings.lua`:
 
 ```lua
 o.bind("SUPER + SHIFT + K", "Active window keybindings", "omarchy-shell shell toggle io.github.nitfolio.active-window-keybindings")
 ```
 
-Then `hyprctl reload`. If another binding already uses the chord (check with `omarchy menu keybindings --print | grep "SUPER SHIFT + K"`), pick a different one.
+Then reload:
 
-## Add shortcuts for your apps
+```sh
+hyprctl reload
+hyprctl configerrors     # should print nothing
+```
 
-Create `~/.config/omarchy/active-window-keybindings/apps.json`; entries there take priority over the bundled list.
+Check that the chord is free first. If it is taken, pick another one in the line above:
+
+```sh
+omarchy menu keybindings --print | grep "SUPER SHIFT + K"
+```
+
+### Optional: one-command installer
+
+`install.sh` does the same thing and also adds the hotkey for you. It validates and enables the plugin, backs up `bindings.lua` before editing it, skips a chord that is already used, and restarts the shell:
+
+```sh
+git clone https://github.com/nitfolio/active-window-keybindings.git
+cd active-window-keybindings
+./install.sh                          # or: ./install.sh --key "SUPER + ALT + L"
+```
+
+Options: `--key "MODS + KEY"`, `--no-bind` (leave `bindings.lua` alone), `--no-restart`.
+
+More detail, a manual install and troubleshooting are in [INSTALL.md](INSTALL.md).
+
+## Usage
+
+Focus any window and press **Super+Shift+K**. The bar appears at the bottom of that window. Press the chord again to hide it. You can also toggle it from a terminal:
+
+```sh
+omarchy-shell shell toggle io.github.nitfolio.active-window-keybindings
+```
+
+### Add shortcuts for your own apps
+
+Create `~/.config/omarchy/active-window-keybindings/apps.json`. Entries there take priority over the bundled list, and changes apply the next time the bar opens:
 
 ```json
 {
@@ -53,38 +85,42 @@ Create `~/.config/omarchy/active-window-keybindings/apps.json`; entries there ta
 }
 ```
 
-`match` is a case-insensitive regex tested against the window class (`hyprctl activewindow -j | jq -r .class`).
+`match` is a case-insensitive regex tested against the window class. Find a class with `hyprctl activewindow -j | jq -r .class`.
 
-## Behavior
-
-- Click-through, never takes keyboard focus.
-- Follows the active window (focus change, move, resize) and appears on that window's monitor.
-- Colors come from the active Omarchy theme (`colors.toml`).
-- Shows up to 12 items per section, with a "+N more" note.
-
-## Security
-
-Runs unsandboxed inside the Omarchy shell. It only runs read-only `hyprctl` queries and reads `colors.toml` and `apps.json`. It writes nothing and makes no network calls. See `scripts/collect.sh`. `install.sh` edits only `~/.config/hypr/bindings.lua`, with a backup.
-
-## Develop
+## Update
 
 ```sh
-tests/run                      # data-layer tests (needs bash + jq)
-tests/install-test             # installer tests against fake omarchy/hyprctl
-omarchy plugin validate .
-qmllint -I "$OMARCHY_PATH/shell" Overlay.qml
+omarchy plugin update io.github.nitfolio.active-window-keybindings
 ```
-
-After editing `Overlay.qml`, run `omarchy restart shell`.
 
 ## Remove
 
 ```sh
-~/.config/omarchy/plugins/io.github.nitfolio.active-window-keybindings/uninstall.sh
+omarchy plugin remove io.github.nitfolio.active-window-keybindings
 ```
 
-or `omarchy plugin remove io.github.nitfolio.active-window-keybindings` and delete the hotkey line from `bindings.lua`.
+Then delete the hotkey line from `~/.config/hypr/bindings.lua` and reload (`hyprctl reload`). If you used `install.sh`, you can run `uninstall.sh` instead; it removes the plugin and the hotkey line it added. Your own `apps.json` is never deleted.
+
+## Safety model
+
+Plugins run unsandboxed inside the Omarchy shell, so review the code before enabling it. This one is small:
+
+- `scripts/collect.sh` runs read-only `hyprctl activewindow`, `hyprctl monitors` and `hyprctl binds` queries and reads `apps.json` and the theme's `colors.toml`. It uses `jq` to build the list.
+- `Overlay.qml` draws the bar and runs only that script.
+- No network access, no `sudo`, no downloads, no files written, and no changes to your configuration.
+- `install.sh` is optional and is the only thing that edits a user file: `~/.config/hypr/bindings.lua`, with a timestamped backup, and only when you run it.
+
+## Local validation
+
+```sh
+omarchy plugin validate .
+qmllint -I "$OMARCHY_PATH/shell" Overlay.qml
+tests/run               # data-layer tests (bash + jq)
+tests/install-test      # installer tests against fake omarchy/hyprctl
+```
+
+After editing `Overlay.qml`, run `omarchy restart shell`. Changes to `scripts/` and `apps.json` apply the next time the bar opens.
 
 ## License
 
-MIT. © 2026 Nitin Kulkarni
+MIT. See [LICENSE](LICENSE).

@@ -1,51 +1,51 @@
-# Publishing Active Window Keybindings to the Omarchy plugin marketplace
+# Publishing to the Omarchy plugin marketplace
 
-Not needed to use the plugin. This is for when you share it.
+Not needed to use the plugin. This is the checklist for listing it. Rules come from the marketplace's `SUBMISSION.md`.
 
-## 1. Put the plugin in a public GitHub repo
+## Before you submit
 
-`manifest.json` must be at the **repository root**, so make the repo from inside the `active-window-keybindings` folder:
+1. **Public repo with the plugin at the root.** `manifest.json`, `README.md` and `LICENSE` sit at the repository root, one plugin per repo, no symlinks. Submit the plain root URL: `https://github.com/nitfolio/active-window-keybindings` (no trailing slash, no `/tree/main`).
+2. **README covers install, usage, dependencies and removal.** It does.
+3. **Optional preview image.** A `preview.png` at the root is used for the listing card. To refresh it: open a terminal inside the repo folder, press Super+Shift+K, take a screenshot, save it as `preview.png`, commit and push.
+4. **The ID must be globally unique** and outside `omarchy.*`: `io.github.nitfolio.active-window-keybindings`. Search the marketplace issues for `active-window-keybindings` before submitting. IDs from retired listings can't be reused.
+5. **Validate locally:**
+   ```sh
+   omarchy plugin validate .
+   qmllint -I "$OMARCHY_PATH/shell" Overlay.qml
+   tests/run && tests/install-test
+   ```
+6. **Test a clean install from GitHub:** `omarchy plugin add https://github.com/nitfolio/active-window-keybindings.git --enable`, add the hotkey line from the README, and confirm the bar appears.
 
-```bash
-cd active-window-keybindings
-git init -b main
-git add .
-git commit -m "Active Window Keybindings 1.0.0"
-gh repo create nitfolio/active-window-keybindings --public --source=. --push
-```
+## Submit
 
-(Without `gh`: create an empty public repo `active-window-keybindings` on github.com/nitfolio, then
-`git remote add origin https://github.com/nitfolio/active-window-keybindings.git && git push -u origin main`.)
+Open <https://github.com/omacom/omarchy-plugin-marketplace/issues/new/choose> and pick the plugin submission form (or use `gh issue create --repo omacom/omarchy-plugin-marketplace`). Title it `[Plugin]: Active Window Keybindings`.
 
-## 2. Test a clean install from the repo
+| Field | Value |
+| --- | --- |
+| Repository URL | `https://github.com/nitfolio/active-window-keybindings` |
+| Category (one, case-sensitive) | `Productivity` (alternative: `Desktop`) |
+| Tags (one to three, from the fixed list) | `hyprland`, `quickshell` |
+| Suggest a missing tag | `keybindings` |
+| Maintainer notes | see below |
+| Submission checklist | tick all five boxes (see below) |
 
-On a machine or user account without the plugin installed:
+Categories the marketplace accepts: Appearance, Desktop, Developer Tools, Hardware, Kids, Productivity, System, Widgets, Other. Tags: ai, bar, education, finance, games, hyprland, kids, launcher, media, power-management, quickshell, security, system, vpn, workspaces. Only these are accepted, so `keybindings` goes in the "missing tag" box, not in Tags.
 
-```bash
-omarchy plugin add https://github.com/nitfolio/active-window-keybindings.git --enable
-```
+**Maintainer notes:**
 
-Then add the hotkey (see INSTALL.md section C) and confirm the bar appears. Also test disable, enable, `omarchy restart shell` and `omarchy plugin remove`.
+> Overlay plugin that shows a transparent, click-through bar at the bottom of the active window listing the keybindings relevant to it: app shortcuts from an editable apps.json, plus Hyprland window binds read live from `hyprctl binds`. Runs read-only `hyprctl` queries through a small bash/jq helper (scripts/collect.sh), reads the active theme's colors.toml, writes nothing and makes no network calls. Plugins can't bind keys, so the README tells users to add one `o.bind` line to bindings.lua. The optional install.sh adds it with a timestamped backup, only when the user runs it. Dependencies: bash, jq, hyprctl. Tested on Omarchy 4.5+ with Hyprland.
 
-## 3. Submit
+**Checklist honesty notes:** the plugin never changes user configuration by itself. Only the optional `install.sh` edits `~/.config/hypr/bindings.lua`, with a backup, when the user runs it, and `omarchy plugin add` does not run it. Tick the boxes only if each statement is true for you, including ownership of the repo and the "validation is not a security review" acknowledgment.
 
-Open the marketplace submission form and give it the repo URL, a category and one to three tags:
+## After you submit
 
-<https://github.com/omacom/omarchy-plugin-marketplace/issues/new?template=submit-plugin.yml>
+- An automated check runs on the exact commit and comments on the issue (`passed`, `review-required` or `needs-fixes`). It statically flags download-to-shell, unpinned external git execution and passwordless sudoers patterns; this plugin has none.
+- A maintainer reviews that commit and approves it before it is listed.
+- If something needs fixing, push a new commit and **edit the existing issue**. Don't open a duplicate. Avoid unrelated pushes while the review is pending.
 
-Suggested tags: `keybindings`, `hyprland`, `productivity`. Pick the closest category the form offers.
-
-The marketplace checks the manifest, README and license, runs an automated scan of the exact commit, and a maintainer approves the listing. Check your manifest first with the site's "Check plugin" tool: <https://plugins.omarchy.org/publish.html#check-plugin>
-
-## 4. Releasing an update
+## Releasing an update later
 
 1. Bump `version` in `manifest.json` and add an entry to `CHANGELOG.md`.
-2. Run `tests/run`, `tests/install-test` and `omarchy plugin validate .`.
-3. Commit and push.
-4. Refresh the listing with the marketplace's "Verify or update" form: <https://github.com/omacom/omarchy-plugin-marketplace/issues/new?template=verify-plugin.yml>
-
-## Before you submit: be upfront about
-
-- It runs unsandboxed inside the shell (all plugins do).
-- It runs `hyprctl` and `bash` / `jq` helpers (read-only).
-- It needs a user-added hotkey line, because plugins cannot bind keys themselves.
+2. Run `omarchy plugin validate .`, `tests/run` and `tests/install-test`.
+3. Commit, push and tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+4. Open the marketplace's **Plugin verification** form, choose "Verify and publish a newer upstream commit", and enter the plugin ID, the repo URL and the full 40-character commit SHA (`git rev-parse HEAD`). The current listing stays as it is until a maintainer approves the new commit.
