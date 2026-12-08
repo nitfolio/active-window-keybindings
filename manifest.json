@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.nitfolio.active-window-keybindings",
+  "name": "Active Window Keybindings",
+  "version": "1.0.0",
+  "author": "Nitin Kulkarni",
+  "license": "MIT",
+  "description": "A floating, transparent bar under the active window that lists the keybindings relevant to it. Toggle it with a hotkey.",
+  "kinds": ["overlay"],
+  "entryPoints": { "overlay": "Overlay.qml" }
+}

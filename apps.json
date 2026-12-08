@@ -1,0 +1,66 @@
+{
+  "apps": [
+    {
+      "name": "Terminal",
+      "match": "^(Alacritty|kitty|com\\.mitchellh\\.ghostty|foot|org\\.wezfurlong\\.wezterm)$",
+      "shortcuts": [
+        { "keys": "Ctrl+Shift+C", "desc": "Copy" },
+        { "keys": "Ctrl+Shift+V", "desc": "Paste" },
+        { "keys": "Ctrl+C", "desc": "Interrupt" },
+        { "keys": "Ctrl+D", "desc": "End of input" },
+        { "keys": "Ctrl+L", "desc": "Clear screen" },
+        { "keys": "Ctrl+R", "desc": "Search history" },
+        { "keys": "Ctrl+A / Ctrl+E", "desc": "Line start / end" },
+        { "keys": "Ctrl+W", "desc": "Delete word" }
+      ]
+    },
+    {
+      "name": "Browser",
+      "match": "^(chromium|Chromium|brave-browser|Brave-browser|google-chrome|firefox|zen|zen-browser)$",
+      "shortcuts": [
+        { "keys": "Ctrl+T", "desc": "New tab" },
+        { "keys": "Ctrl+W", "desc": "Close tab" },
+        { "keys": "Ctrl+Shift+T", "desc": "Reopen tab" },
+        { "keys": "Ctrl+L", "desc": "Address bar" },
+        { "keys": "Ctrl+Tab", "desc": "Next tab" },
+        { "keys": "Ctrl+F", "desc": "Find" },
+        { "keys": "Ctrl+R", "desc": "Reload" },
+        { "keys": "Ctrl+Shift+I", "desc": "Dev tools" }
+      ]
+    },
+    {
+      "name": "Code editor",
+      "match": "^(code|Code|code-oss|VSCodium|codium|zed|dev\\.zed\\.Zed)$",
+      "shortcuts": [
+        { "keys": "Ctrl+P", "desc": "Quick open" },
+        { "keys": "Ctrl+Shift+P", "desc": "Command palette" },
+        { "keys": "Ctrl+B", "desc": "Toggle sidebar" },
+        { "keys": "Ctrl+/", "desc": "Toggle comment" },
+        { "keys": "Ctrl+D", "desc": "Select next match" },
+        { "keys": "F12", "desc": "Go to definition" }
+      ]
+    },
+    {
+      "name": "Files",
+      "match": "^(org\\.gnome\\.Nautilus|nautilus|thunar|Thunar|dolphin)$",
+      "shortcuts": [
+        { "keys": "Ctrl+L", "desc": "Location bar" },
+        { "keys": "Ctrl+H", "desc": "Show hidden files" },
+        { "keys": "Ctrl+Shift+N", "desc": "New folder" },
+        { "keys": "F2", "desc": "Rename" },
+        { "keys": "Alt+←  /  Alt+→", "desc": "Back / forward" }
+      ]
+    },
+    {
+      "name": "Media player",
+      "match": "^(mpv|vlc|org\\.videolan\\.VLC)$",
+      "shortcuts": [
+        { "keys": "Space", "desc": "Play / pause" },
+        { "keys": "← / →", "desc": "Seek 5s" },
+        { "keys": "F", "desc": "Fullscreen" },
+        { "keys": "M", "desc": "Mute" },
+        { "keys": "9 / 0", "desc": "Volume down / up" }
+      ]
+    }
+  ]
+}

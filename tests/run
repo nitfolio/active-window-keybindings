@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Offline tests for the data layer. Uses a fake hyprctl; needs only bash + jq.
+set -u
+cd "$(dirname "$0")/.."
+export FIXDIR="$PWD/tests/fixtures" HYPRCTL="$PWD/tests/fake-hyprctl"
+TMPH="$(mktemp -d)"
+export XDG_CONFIG_HOME="$TMPH" HOME="$TMPH" XDG_STATE_HOME="$TMPH/state"
+pass=0; fail=0
+check() { # check <name> <command...>
+  local name="$1"; shift
+  if "$@" >/dev/null 2>&1; then pass=$((pass+1)); echo "ok   $name"; else fail=$((fail+1)); echo "FAIL $name"; fi
+}
+C=scripts/collect.sh
+
+check "manifest is valid JSON"            jq -e . manifest.json
+check "apps.json is valid JSON"           jq -e . apps.json
+check "window: geometry + monitor"        bash -c "$C window | jq -e '.cls==\"Alacritty\" and .w==1200 and .mx==2560 and .monitorName==\"HDMI-A-1\"'"
+check "window: none active -> {}"         bash -c "ACTIVE=none $C window | jq -e '. == {}'"
+check "keys: terminal has app section"    bash -c "$C keys Alacritty | jq -e '.sections[0].title==\"Terminal\"'"
+check "keys: window section present"      bash -c "$C keys Alacritty | jq -e '.sections[] | select(.title==\"Window\") | .items | length > 0'"
+check "keys: workspace switch excluded"   bash -c "! $C keys Alacritty | jq -e '.sections[].items[] | select(.desc|test(\"Switch to workspace\"))'"
+check "keys: submap bind excluded"        bash -c "! $C keys Alacritty | jq -e '.sections[].items[] | select(.desc|test(\"Resize window left\"))'"
+check "keys: release bind excluded"       bash -c "! $C keys Alacritty | jq -e '.sections[].items[] | select(.desc|test(\"on release\"))'"
+check "keys: workspace binds collapsed"   bash -c "$C keys Alacritty | jq -e '[.sections[].items[] | select(.desc|test(\"workspace\"))] | length == 2'"
+check "keys: keycodes -> digits"          bash -c "$C keys Alacritty | jq -e '[.sections[].items[].keys] | index(\"Super+Alt+Shift+1…3\") != null'"
+check "keys: arrows merged"               bash -c "$C keys Alacritty | jq -e '[.sections[].items[].keys] | index(\"Super+←/→/↑/↓\") != null'"
+check "keys: no raw code: leaks"          bash -c "! $C keys Alacritty | jq -e '.sections[].items[] | select(.keys|test(\"code:\"))'"
+check "keys: priority order"              bash -c "$C keys Alacritty | jq -e '(.sections[]|select(.title==\"Window\")|.items) as \$i | (\$i[0].desc|test(\"Close|floating|Full\")) and (\$i[-1].desc|test(\"workspace\"))'"
+check "keys: modifiers decoded"           bash -c "$C keys Alacritty | jq -e '[.sections[].items[].keys] | index(\"Super+W\") != null'"
+check "keys: unknown app -> hint"         bash -c "$C keys SomethingElse | jq -e '.hasApp==false and (.hint|length>0)'"
+check "keys: colors have fallbacks"       bash -c "$C keys Alacritty | jq -e '.colors.accent|test(\"^#[0-9a-f]{6}\$\")'"
+
+# user file overrides/precedes bundled apps
+mkdir -p "$XDG_CONFIG_HOME/omarchy/active-window-keybindings"
+echo '{"apps":[{"name":"Mine","match":"^Alacritty$","shortcuts":[{"keys":"Ctrl+X","desc":"Custom"}]}]}' > "$XDG_CONFIG_HOME/omarchy/active-window-keybindings/apps.json"
+check "keys: user apps.json wins"         bash -c "$C keys Alacritty | jq -e '.sections[0].title==\"Mine\"'"
+echo 'not json' > "$XDG_CONFIG_HOME/omarchy/active-window-keybindings/apps.json"
+check "keys: broken user file ignored"    bash -c "$C keys Alacritty | jq -e '.sections[0].title==\"Terminal\"'"
+echo '{"apps":[{"name":"Bad","match":"(","shortcuts":[]}]}' > "$XDG_CONFIG_HOME/omarchy/active-window-keybindings/apps.json"
+check "keys: invalid regex doesn't crash" bash -c "$C keys Alacritty | jq -e '.sections|length>0'"
+
+# legacy apps.json location still honored (after the new one)
+rm -f "$XDG_CONFIG_HOME/omarchy/active-window-keybindings/apps.json"
+mkdir -p "$XDG_CONFIG_HOME/omarchy/window-keys"
+echo '{"apps":[{"name":"Legacy","match":"^Alacritty$","shortcuts":[{"keys":"Ctrl+Y","desc":"Old path"}]}]}' > "$XDG_CONFIG_HOME/omarchy/window-keys/apps.json"
+check "keys: legacy apps.json honored"    bash -c "$C keys Alacritty | jq -e '.sections[0].title==\"Legacy\"'"
+rm -rf "$XDG_CONFIG_HOME/omarchy/window-keys"
+
+# theme colors
+mkdir -p "$XDG_STATE_HOME/omarchy/current/theme"
+printf 'background = "#1a1b26"\nforeground = "#c0caf5"\naccent = "#7aa2f7"\n' > "$XDG_STATE_HOME/omarchy/current/theme/colors.toml"
+check "keys: reads theme colors.toml"     bash -c "$C keys Alacritty | jq -e '.colors.background==\"#1a1b26\"'"
+
+# no hyprctl at all
+check "no hyprctl: window -> {}"          bash -c "HYPRCTL=/nonexistent $C window | jq -e '.==  {}'"
+check "no hyprctl: keys still answers"    bash -c "HYPRCTL=/nonexistent $C keys Alacritty | jq -e '.sections[0].title==\"Terminal\"'"
+
+echo; echo "$pass passed, $fail failed"; [[ $fail -eq 0 ]]

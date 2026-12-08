@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Test double for hyprctl. FIXDIR and ACTIVE select the fixtures.
+case "$1" in
+  binds)        cat "$FIXDIR/binds.json" ;;
+  monitors)     cat "$FIXDIR/monitors.json" ;;
+  activewindow) [[ "${ACTIVE:-}" == "none" ]] && echo '{}' || cat "$FIXDIR/${ACTIVE:-active_term.json}" ;;
+  *) exit 1 ;;
+esac
