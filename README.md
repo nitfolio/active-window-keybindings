@@ -124,3 +124,7 @@ After editing `Overlay.qml`, run `omarchy restart shell`. Changes to `scripts/` 
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Credits
+
+The idea and testing are by Nitin Kulkarni ([@nitfolio](https://github.com/nitfolio)). The code, documentation and installer were developed entirely with [Claude](https://claude.ai) (Anthropic).
