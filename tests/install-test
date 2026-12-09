@@ -2,7 +2,7 @@
 # Tests install.sh / uninstall.sh against fake `omarchy`, `omarchy-shell`, `hyprctl`.
 # Runs entirely inside a temp HOME; touches nothing real.
 set -u
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 ROOT="$PWD"
 T="$(mktemp -d)"
 export HOME="$T/home" XDG_CONFIG_HOME="$T/home/.config" LOG="$T/calls.log" RETRY_SLEEP=0
@@ -38,13 +38,18 @@ case "$1" in
 esac
 exit 0
 F
+cat > "$T/bin/cp" <<'F'
+#!/usr/bin/env bash
+if [[ -n "${FAIL_BACKUP:-}" && "${*: -1}" == *.bak.* ]]; then exit 1; fi
+exec /bin/cp "$@"
+F
 chmod +x "$T/bin/"*
 export PATH="$T/bin:$PATH"
 
 pass=0; fail=0
 check() { local n="$1"; shift; if "$@" >/dev/null 2>&1; then pass=$((pass+1)); echo "ok   $n"; else fail=$((fail+1)); echo "FAIL $n"; fi; }
 count()  { grep -cF "omarchy-shell shell toggle $ID" "$BL"; }
-reset()  { rm -rf "$PL" "$XDG_CONFIG_HOME/omarchy" "$BL".bak.* "$LOG" "$LOG.rescanned"; mkdir -p "$PL"; : > "$LOG"; printf '%s' "$BASE" > "$BL"; unset FAIL_VALIDATE FAIL_ENABLE FAIL_RELOAD FAIL_RELOAD_ALWAYS ERR_TEXT KEYLIST; }
+reset()  { rm -rf "$PL" "$XDG_CONFIG_HOME/omarchy" "$BL".bak.* "$LOG" "$LOG.rescanned"; mkdir -p "$PL"; : > "$LOG"; printf '%s' "$BASE" > "$BL"; unset FAIL_BACKUP FAIL_VALIDATE FAIL_ENABLE FAIL_RELOAD FAIL_RELOAD_ALWAYS ERR_TEXT KEYLIST; }
 run()    { "$ROOT/$1" "${@:2}" >"$T/out" 2>&1; echo $? > "$T/rc"; }
 rc()     { cat "$T/rc"; }
 lineno() { grep -n -- "$1" "$LOG" | head -1 | cut -d: -f1; }
@@ -177,5 +182,55 @@ run install.sh --no-restart
 cp "$BL" "$T/before"
 FAIL_RELOAD_ALWAYS=1 run uninstall.sh
 check "uninstall: reload failure restores bindings" cmp -s "$BL" "$T/before"
+
+
+# ---------------------------------------------------------------- symlinked bindings.lua (dotfiles)
+mklink() { mkdir -p "$T/dotfiles"; printf '%s' "$BASE" > "$T/dotfiles/bindings.lua"; rm -f "$BL"; ln -s "$T/dotfiles/bindings.lua" "$BL"; }
+reset; mklink
+run install.sh --no-restart
+check "symlink: install keeps the symlink"        test -L "$BL"
+check "symlink: hotkey written into the target"   grep -q "shell toggle $ID" "$T/dotfiles/bindings.lua"
+run uninstall.sh
+check "symlink: uninstall keeps the symlink"      test -L "$BL"
+check "symlink: hotkey removed from the target"   bash -c "! grep -q 'shell toggle $ID' $T/dotfiles/bindings.lua"
+check "symlink: other bindings kept"              grep -q 'SUPER + J' "$T/dotfiles/bindings.lua"
+
+reset; mklink
+run install.sh --no-restart
+cp "$T/dotfiles/bindings.lua" "$T/before"
+FAIL_RELOAD_ALWAYS=1 run uninstall.sh
+check "symlink: rollback keeps the symlink"       test -L "$BL"
+check "symlink: rollback restores the target"     cmp -s "$T/dotfiles/bindings.lua" "$T/before"
+
+reset; mklink
+cp "$T/dotfiles/bindings.lua" "$T/before"
+FAIL_RELOAD=1 run install.sh --no-restart
+check "symlink: install rollback keeps symlink"   test -L "$BL"
+check "symlink: install rollback restores target" cmp -s "$T/dotfiles/bindings.lua" "$T/before"
+
+# ---------------------------------------------------------------- no backup, no edit
+reset
+cp "$BL" "$T/before"
+FAIL_BACKUP=1 run install.sh --no-restart
+check "backup fails: install keeps plugin"        test -f "$DEST/manifest.json"
+check "backup fails: install leaves bindings"     cmp -s "$BL" "$T/before"
+check "backup fails: install prints the line"     grep -q "o.bind(" "$T/out"
+check "backup fails: install skipped reload"      bash -c "! grep -q 'hyprctl reload' $LOG"
+
+reset
+run install.sh --no-restart
+cp "$BL" "$T/before"
+FAIL_BACKUP=1 run uninstall.sh
+check "backup fails: uninstall leaves bindings"   cmp -s "$BL" "$T/before"
+check "backup fails: uninstall warns"             grep -qi "backup" "$T/out"
+
+if ((EUID != 0)); then   # root ignores file permissions, so this only means something for a normal user
+  reset
+  run install.sh --no-restart
+  chmod a-w "$BL"; cp "$BL" "$T/before"
+  run uninstall.sh
+  check "read-only: uninstall leaves bindings"      cmp -s "$BL" "$T/before"
+  chmod u+w "$BL"
+fi
 
 echo; echo "$pass passed, $fail failed"; rm -rf "$T"; [[ $fail -eq 0 ]]

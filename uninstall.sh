@@ -4,7 +4,9 @@
 #   * Only the exact binding this plugin's installer owns is removed: the marker
 #     comment plus the line after it, and only if that line is this plugin's
 #     own `o.bind(...)`. Anything else is left in place with a warning.
-#   * bindings.lua is backed up first, and restored if Hyprland rejects the change.
+#   * bindings.lua is backed up and the backup verified first (no backup, no edit).
+#     The file is rewritten in place, so a symlink to your dotfiles stays a symlink.
+#     The backup is restored if Hyprland rejects the change.
 #   * Nothing is deleted outright: a leftover plugin folder is moved aside.
 #   * Your own ~/.config/omarchy/active-window-keybindings/apps.json is never touched.
 set -uo pipefail
@@ -40,6 +42,17 @@ if [[ -d "$DEST" ]]; then
   fi
 fi
 
+# Put the backup's contents back into bindings.lua. Writing through the path (not
+# replacing it) keeps a symlinked bindings.lua pointing at the user's dotfiles.
+restore_bindings() {
+  if cat "$BKP" > "$BINDINGS" && cmp -s "$BKP" "$BINDINGS"; then
+    hyprctl reload >/dev/null 2>&1 || true
+    warn "Hyprland rejected the change, so your previous bindings.lua was restored."
+  else
+    warn "Could not restore $BINDINGS automatically. Your original is at $BKP; copy it back yourself."
+  fi
+}
+
 if [[ -f "$BINDINGS" ]]; then
   n="$(grep -nxF -- "$MARK" "$BINDINGS" | head -1 | cut -d: -f1)"
   if [[ -n "$n" ]]; then
@@ -47,19 +60,30 @@ if [[ -f "$BINDINGS" ]]; then
     own="^o\\.bind\\(\"[^\"]+\", \"Active window keybindings\", \"omarchy-shell shell toggle ${ID//./\\.}\"\\)\$"
     if printf '%s\n' "$next" | grep -qE -- "$own"; then
       BKP="$BINDINGS.bak.$TS"
-      cp -p "$BINDINGS" "$BKP"
-      pre_err="$(hyprctl configerrors 2>/dev/null || true)"
-      sed -i "${n},$((n + 1))d" "$BINDINGS"
-      reload_failed=0
-      command -v hyprctl >/dev/null 2>&1 && { hyprctl reload >/dev/null 2>&1 || reload_failed=1; }
-      post_err="$(hyprctl configerrors 2>/dev/null || true)"
-      if ((reload_failed)) || { [[ -n "${post_err//[[:space:]]/}" ]] && [[ "$post_err" != "$pre_err" ]]; }; then
-        warn "Hyprland rejected the change, so your previous bindings.lua was restored."
-        cat "$BKP" > "$BINDINGS"
-        hyprctl reload >/dev/null 2>&1 || true
+      NEW="$(mktemp)"
+      if [[ ! -w "$BINDINGS" ]]; then
+        warn "$BINDINGS is not writable, so nothing was changed. Remove the marker and the line after it yourself."
+      elif ! { cp -p "$BINDINGS" "$BKP" 2>/dev/null && cmp -s "$BINDINGS" "$BKP"; }; then
+        warn "Could not make a backup of $BINDINGS, so nothing was changed. Remove the marker and the line after it yourself."
+        rm -f "$BKP"
+      elif ! sed "${n},$((n + 1))d" "$BINDINGS" > "$NEW"; then
+        warn "Could not prepare the edit, so nothing was changed."
       else
-        say "Removed this plugin's hotkey from $BINDINGS (backup: $BKP)"
+        pre_err="$(hyprctl configerrors 2>/dev/null || true)"
+        if ! cat "$NEW" > "$BINDINGS"; then
+          restore_bindings
+        else
+          reload_failed=0
+          command -v hyprctl >/dev/null 2>&1 && { hyprctl reload >/dev/null 2>&1 || reload_failed=1; }
+          post_err="$(hyprctl configerrors 2>/dev/null || true)"
+          if ((reload_failed)) || { [[ -n "${post_err//[[:space:]]/}" ]] && [[ "$post_err" != "$pre_err" ]]; }; then
+            restore_bindings
+          else
+            say "Removed this plugin's hotkey from $BINDINGS (backup: $BKP)"
+          fi
+        fi
       fi
+      rm -f "$NEW"
     else
       warn "The marker comment in $BINDINGS is not followed by this plugin's binding."
       warn "Nothing was removed from that file. Check it yourself."

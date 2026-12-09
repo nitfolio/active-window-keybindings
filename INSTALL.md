@@ -15,7 +15,7 @@ cd active-window-keybindings
 ./install.sh
 ```
 
-(From a downloaded zip instead: `unzip active-window-keybindings-1.0.3.zip && cd active-window-keybindings && ./install.sh`.)
+(From a downloaded zip instead: `unzip active-window-keybindings-1.0.4.zip && cd active-window-keybindings && ./install.sh`.)
 
 The installer is careful about your existing setup:
 
@@ -43,7 +43,7 @@ Then focus any window and press **Super+Shift+K**. A translucent bar appears at 
 
 ```bash
 # 1. Put the plugin in place
-unzip active-window-keybindings-1.0.3.zip -d /tmp
+unzip active-window-keybindings-1.0.4.zip -d /tmp
 mkdir -p ~/.config/omarchy/plugins
 cp -r /tmp/active-window-keybindings ~/.config/omarchy/plugins/io.github.nitfolio.active-window-keybindings
 chmod +x ~/.config/omarchy/plugins/io.github.nitfolio.active-window-keybindings/scripts/collect.sh

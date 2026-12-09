@@ -108,7 +108,7 @@ Plugins run unsandboxed inside the Omarchy shell, so review the code before enab
 - `scripts/collect.sh` runs read-only `hyprctl activewindow`, `hyprctl monitors` and `hyprctl binds` queries and reads `apps.json` and the theme's `colors.toml`. It uses `jq` to build the list.
 - `Overlay.qml` draws the bar and runs only that script.
 - No network access, no `sudo`, no downloads, no files written, and no changes to your configuration.
-- `install.sh` is optional and is the only thing that edits a user file: `~/.config/hypr/bindings.lua`, with a timestamped backup and automatic rollback, only when you run it, never with `--no-bind`, and it appends only its own two lines. It does not delete existing installs; it moves them to a hidden backup. `uninstall.sh` removes only those exact lines.
+- `install.sh` is optional and is the only thing that edits a user file: `~/.config/hypr/bindings.lua`, with a timestamped, verified backup (no backup, no edit) and automatic rollback, only when you run it, never with `--no-bind`, and it appends only its own two lines. The file is edited in place, so a symlinked `bindings.lua` (dotfiles) stays a symlink. It does not delete existing installs; it moves them to a hidden backup. `uninstall.sh` removes only those exact lines.
 
 ## Local validation
 

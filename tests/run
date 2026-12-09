@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Offline tests for the data layer. Uses a fake hyprctl; needs only bash + jq.
 set -u
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 export FIXDIR="$PWD/tests/fixtures" HYPRCTL="$PWD/tests/fake-hyprctl"
 TMPH="$(mktemp -d)"
 export XDG_CONFIG_HOME="$TMPH" HOME="$TMPH" XDG_STATE_HOME="$TMPH/state"

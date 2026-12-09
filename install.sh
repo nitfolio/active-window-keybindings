@@ -14,8 +14,8 @@
 #   * A plugin folder managed by `omarchy plugin add` (a git checkout) is left
 #     alone; use `omarchy plugin update` for those.
 #   * bindings.lua is only touched when the hotkey is added (never with --no-bind).
-#     It is backed up first, only this plugin's own line is appended, and the
-#     backup is restored if Hyprland rejects the change.
+#     It is backed up (and the backup verified) first, only this plugin's own line
+#     is appended in place, and the backup is restored if Hyprland rejects it.
 set -euo pipefail
 
 ID="io.github.nitfolio.active-window-keybindings"
@@ -133,21 +133,31 @@ if ((DO_BIND)); then
       warn "Re-run with a different chord:  ./install.sh --key \"SUPER + SHIFT + J\""
     else
       BKP="$BINDINGS.bak.$TS"
-      cp -p "$BINDINGS" "$BKP"
-      pre_err="$(hyprctl configerrors 2>/dev/null || true)"
-      printf '\n%s\n%s\n' "$MARK" "$LINE" >> "$BINDINGS"
-      reload_failed=0
-      hyprctl reload >/dev/null 2>&1 || reload_failed=1
-      post_err="$(hyprctl configerrors 2>/dev/null || true)"
-      if ((reload_failed)) || { [[ -n "${post_err//[[:space:]]/}" ]] && [[ "$post_err" != "$pre_err" ]]; }; then
-        warn "Hyprland rejected the new binding, so your previous bindings.lua was restored."
-        [[ -n "${post_err//[[:space:]]/}" ]] && echo "$post_err" >&2
-        cat "$BKP" > "$BINDINGS"
-        hyprctl reload >/dev/null 2>&1 || true
-        warn "The plugin is installed but has no hotkey. Add a line like this yourself:"
+      if ! { [[ -w "$BINDINGS" ]] && cp -p "$BINDINGS" "$BKP" 2>/dev/null && cmp -s "$BINDINGS" "$BKP"; }; then
+        rm -f "$BKP"
+        warn "Could not back up $BINDINGS (or it is not writable), so no hotkey was added."
+        warn "The plugin is installed. Add this line to your Hyprland bindings yourself:"
         echo "  $LINE"
       else
-        say "Added $KEY to $BINDINGS (backup: $BKP)"
+        pre_err="$(hyprctl configerrors 2>/dev/null || true)"
+        printf '\n%s\n%s\n' "$MARK" "$LINE" >> "$BINDINGS"
+        reload_failed=0
+        hyprctl reload >/dev/null 2>&1 || reload_failed=1
+        post_err="$(hyprctl configerrors 2>/dev/null || true)"
+        if ((reload_failed)) || { [[ -n "${post_err//[[:space:]]/}" ]] && [[ "$post_err" != "$pre_err" ]]; }; then
+          warn "Hyprland rejected the new binding, so your previous bindings.lua was restored."
+          [[ -n "${post_err//[[:space:]]/}" ]] && echo "$post_err" >&2
+          # Write through the path so a symlinked bindings.lua stays a symlink.
+          if cat "$BKP" > "$BINDINGS" && cmp -s "$BKP" "$BINDINGS"; then
+            hyprctl reload >/dev/null 2>&1 || true
+          else
+            warn "Could not restore $BINDINGS automatically. Your original is at $BKP; copy it back yourself."
+          fi
+          warn "The plugin is installed but has no hotkey. Add a line like this yourself:"
+          echo "  $LINE"
+        else
+          say "Added $KEY to $BINDINGS (backup: $BKP)"
+        fi
       fi
     fi
   fi

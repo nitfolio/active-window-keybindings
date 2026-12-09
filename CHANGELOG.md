@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.4
+
+- Second security review round on `bindings.lua` handling:
+  - `uninstall.sh` no longer uses `sed -i`, which replaced a symlinked `bindings.lua` (for example one managed by dotfiles) with a regular file. The file is now rewritten in place, so a symlink stays a symlink, and the rollback also writes through the path.
+  - Both scripts now make and verify a backup before editing `bindings.lua`. If the backup cannot be made, or the file is not writable, nothing is changed and the user is told what to do by hand.
+  - If the rollback itself fails, the scripts say where the backup is instead of claiming success.
+  - Installer tests expanded from 51 to 67 checks (symlinked bindings, backup failure, read-only file, rollback paths).
+
 ## 1.0.3
 
 - Security review fixes for the optional installer and uninstaller:
