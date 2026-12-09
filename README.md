@@ -31,38 +31,15 @@ That's it. A keyboard icon appears on the right of your bar; click it to show or
 
 ### Optional: add a hotkey
 
-Plugins cannot bind keys themselves, so a hotkey is a one-line addition to `~/.config/hypr/bindings.lua`:
+Plugins cannot bind keys themselves, so a hotkey is one line in `~/.config/hypr/bindings.lua`:
 
 ```lua
 o.bind("SUPER + SHIFT + K", "Active window keybindings", "omarchy-shell shell toggle io.github.nitfolio.active-window-keybindings")
 ```
 
-Then reload:
+Then run `hyprctl reload` (and `hyprctl configerrors`, which should print nothing). If the chord is taken, pick another one.
 
-```sh
-hyprctl reload
-hyprctl configerrors     # should print nothing
-```
-
-Check that the chord is free first. If it is taken, pick another one in the line above:
-
-```sh
-omarchy menu keybindings --print | grep "SUPER SHIFT + K"
-```
-
-### Optional: one-command installer
-
-`install.sh` installs from a clone or a download instead of `omarchy plugin add`, and can also add the optional hotkey for you. It stages and validates a copy **before changing anything**, keeps any previous install as a hidden backup instead of deleting it, skips a chord that is already used, backs up `bindings.lua` before appending this plugin's own line, and restores it if Hyprland rejects the change:
-
-```sh
-git clone https://github.com/nitfolio/active-window-keybindings.git
-cd active-window-keybindings
-./install.sh                          # or: ./install.sh --key "SUPER + ALT + L"
-```
-
-Options: `--key "MODS + KEY"`, `--no-bind` (never touches `bindings.lua`), `--no-restart`.
-
-More detail, a manual install and troubleshooting are in [INSTALL.md](INSTALL.md).
+Installing from a download, or want the hotkey added for you with a backup? See [INSTALL.md](INSTALL.md).
 
 ## Usage
 
@@ -125,7 +102,7 @@ omarchy plugin update io.github.nitfolio.active-window-keybindings
 omarchy plugin remove io.github.nitfolio.active-window-keybindings
 ```
 
-If you added a hotkey, delete its line from `~/.config/hypr/bindings.lua` and reload (`hyprctl reload`). If you used `install.sh`, you can run `uninstall.sh` instead; it removes the plugin and only the exact hotkey lines the installer added, with a backup and automatic rollback. Your own `apps.json` and `config.json` are never deleted.
+If you added a hotkey, delete its line from `~/.config/hypr/bindings.lua` and run `hyprctl reload`. Your own `apps.json` and `config.json` are never deleted. (If you used the optional installer, see [INSTALL.md](INSTALL.md) for its uninstaller.)
 
 ## Safety model
 
@@ -133,8 +110,8 @@ Plugins run unsandboxed inside the Omarchy shell, so review the code before enab
 
 - `scripts/collect.sh` runs read-only `hyprctl activewindow`, `hyprctl monitors` and `hyprctl binds` queries and reads `apps.json`, the optional `config.json` and the theme's `colors.toml`. It uses `jq` to build the list.
 - `Overlay.qml` draws the bar and runs only that script. `BarWidget.qml` is a bar icon whose only action is `omarchy-shell shell toggle <this plugin's id>`.
-- No network access, no `sudo`, no downloads, no files written, and no changes to your configuration.
-- `install.sh` is optional and is the only thing that edits a user file: `~/.config/hypr/bindings.lua`, with a timestamped, verified backup (no backup, no edit) and automatic rollback, only when you run it, never with `--no-bind`, and it appends only its own two lines. The file is edited in place, so a symlinked `bindings.lua` (dotfiles) stays a symlink. It does not delete existing installs; it moves them to a hidden backup. `uninstall.sh` removes only those exact lines.
+- No network access, no elevated privileges, no downloads, no files written, and no changes to your configuration.
+- The optional `install.sh` (documented in [INSTALL.md](INSTALL.md)) is the only thing that edits a user file, `~/.config/hypr/bindings.lua`: only when you run it, never with `--no-bind`, with a verified backup and automatic rollback. `omarchy plugin add` never runs it.
 
 ## Credits
 

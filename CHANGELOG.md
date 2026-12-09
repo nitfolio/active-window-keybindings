@@ -4,7 +4,7 @@
 
 Documentation-only release; no code changes since 1.1.0.
 
-- Docs: INSTALL.md rewritten bar-icon-first (GitHub install first, hotkey and installer as optional sections, Update and Uninstall via `omarchy plugin update/remove`). README Remove section no longer assumes a hotkey.
+- Docs: INSTALL.md rewritten bar-icon-first (GitHub install first, hotkey and installer as optional sections, Update and Uninstall via `omarchy plugin update/remove`). README trimmed: the hotkey section is short, the installer is described in INSTALL.md only, and the Remove section no longer assumes a hotkey.
 
 ## 1.1.0
 
