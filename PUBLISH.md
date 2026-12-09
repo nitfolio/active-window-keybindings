@@ -11,10 +11,10 @@ Not needed to use the plugin. This is the checklist for listing it. Rules come f
 5. **Validate locally:**
    ```sh
    omarchy plugin validate .
-   qmllint -I "$OMARCHY_PATH/shell" Overlay.qml
+   qmllint -I "$OMARCHY_PATH/shell" Overlay.qml BarWidget.qml
    tests/run && tests/install-test
    ```
-6. **Test a clean install from GitHub:** `omarchy plugin add https://github.com/nitfolio/active-window-keybindings.git --enable`, add the hotkey line from the README, and confirm the bar appears.
+6. **Test a clean install from GitHub:** `omarchy plugin add https://github.com/nitfolio/active-window-keybindings.git --enable`, and confirm the keyboard icon appears in the bar and toggles the keybindings bar (no hotkey needed).
 
 ## Submit
 
@@ -33,7 +33,7 @@ Categories the marketplace accepts: Appearance, Desktop, Developer Tools, Hardwa
 
 **Maintainer notes:**
 
-> Overlay plugin that shows a transparent, click-through bar at the bottom of the active window listing the keybindings relevant to it: app shortcuts from an editable apps.json, plus Hyprland window binds read live from `hyprctl binds`. Runs read-only `hyprctl` queries through a small bash/jq helper (scripts/collect.sh), reads the active theme's colors.toml, writes nothing and makes no network calls. Plugins can't bind keys, so the README tells users to add one `o.bind` line to bindings.lua. The optional install.sh adds it with a timestamped backup, only when the user runs it. Dependencies: bash, jq, hyprctl. Tested on Omarchy 4.5+ with Hyprland.
+> Overlay plus bar-widget plugin. The overlay shows a transparent, click-through bar at the bottom of the active window listing the keybindings relevant to it: app shortcuts from an editable apps.json, plus Hyprland window binds read live from `hyprctl binds`. Runs read-only `hyprctl` queries through a small bash/jq helper (scripts/collect.sh), reads the active theme's colors.toml, writes nothing and makes no network calls. The bar widget is a keyboard icon whose only action is `omarchy-shell shell toggle <plugin id>`, so the plugin needs no manual setup; a hotkey is optional (plugins can't bind keys, so the README shows the one `o.bind` line to add to bindings.lua). The optional install.sh adds it with a verified, timestamped backup and rollback, only when the user runs it. Optional user settings live in ~/.config/omarchy/active-window-keybindings/config.json (read-only, invalid values ignored). Dependencies: bash, jq, hyprctl. Tested on Omarchy 4.5+ with Hyprland on a single monitor.
 
 **Checklist honesty notes:** the plugin never changes user configuration by itself. Only the optional `install.sh` edits `~/.config/hypr/bindings.lua`, with a backup, when the user runs it, and `omarchy plugin add` does not run it. Tick the boxes only if each statement is true for you, including ownership of the repo and the "validation is not a security review" acknowledgment.
 
@@ -49,3 +49,5 @@ Categories the marketplace accepts: Appearance, Desktop, Developer Tools, Hardwa
 2. Run `omarchy plugin validate .`, `tests/run` and `tests/install-test`.
 3. Commit, push and tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 4. Open the marketplace's **Plugin verification** form, choose "Verify and publish a newer upstream commit", and enter the plugin ID, the repo URL and the full 40-character commit SHA (`git rev-parse HEAD`). The current listing stays as it is until a maintainer approves the new commit.
+
+For 1.1.0 specifically: the previous listing is marked "Manual setup", most likely because the hotkey needed a manual step (the marketplace does not say why). In the form's notes, say that 1.1.0 adds a bar icon so the plugin now works after `omarchy plugin add --enable` with no manual step, and ask the maintainers whether the manual-setup override can be removed for this commit.

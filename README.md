@@ -9,7 +9,7 @@ A floating, transparent bar at the bottom of the active window that lists the ke
 - **App shortcuts**: shortcuts for the focused app (terminal, browser, editor, file manager, media player), matched by window class from an editable `apps.json`.
 - **Window keybindings**: your own Hyprland binds that act on the focused window (close, float, fullscreen, split, focus, swap, move, group), read live from `hyprctl binds`, so it always reflects your config.
 - **Tidy output**: number-row binds collapse to `Super+Shift+1…0`, arrow binds to `Super+←/→/↑/↓`, and workspace binds are listed last.
-- **Stays out of the way**: click-through, never takes keyboard focus, and follows the active window (focus change, move, resize) on whichever monitor it is on.
+- **Stays out of the way**: click-through, never takes keyboard focus, and follows the active window (focus change, move, resize). Positioning uses the active window's own monitor, but it has only been tested on a single-monitor setup.
 - **Configurable**: optionally limit how many shortcuts each section shows, or hide the app, window or workspace entries (see below).
 - **Themed**: colors come from the active Omarchy theme.
 - **Zero setup**: installing adds a keyboard icon to your bar; click it to toggle. A hotkey is optional.
@@ -66,7 +66,7 @@ More detail, a manual install and troubleshooting are in [INSTALL.md](INSTALL.md
 
 ## Usage
 
-Focus any window and press **Super+Shift+K**. The bar appears at the bottom of that window. Press the chord again to hide it. You can also toggle it from a terminal:
+Focus any window and click the keyboard icon in the bar (or press your hotkey, for example **Super+Shift+K**, if you added one). The bar appears at the bottom of that window. Click the icon or press the chord again to hide it. You can also toggle it from a terminal:
 
 ```sh
 omarchy-shell shell toggle io.github.nitfolio.active-window-keybindings
@@ -136,11 +136,15 @@ Plugins run unsandboxed inside the Omarchy shell, so review the code before enab
 - No network access, no `sudo`, no downloads, no files written, and no changes to your configuration.
 - `install.sh` is optional and is the only thing that edits a user file: `~/.config/hypr/bindings.lua`, with a timestamped, verified backup (no backup, no edit) and automatic rollback, only when you run it, never with `--no-bind`, and it appends only its own two lines. The file is edited in place, so a symlinked `bindings.lua` (dotfiles) stays a symlink. It does not delete existing installs; it moves them to a hidden backup. `uninstall.sh` removes only those exact lines.
 
+## Credits
+
+The idea and the testing are by Nitin Kulkarni. The code, documentation and installer were developed entirely with Claude (Anthropic).
+
 ## Local validation
 
 ```sh
 omarchy plugin validate .
-qmllint -I "$OMARCHY_PATH/shell" Overlay.qml
+qmllint -I "$OMARCHY_PATH/shell" Overlay.qml BarWidget.qml
 tests/run               # data-layer tests (bash + jq)
 tests/install-test      # installer tests against fake omarchy/hyprctl
 ```

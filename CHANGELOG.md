@@ -4,7 +4,7 @@
 
 - New: a bar icon (`BarWidget.qml`, kind `bar-widget`) that toggles the keybindings bar. A fresh `omarchy plugin add --enable` now works with no further setup; the hotkey is optional.
 - New: optional `~/.config/omarchy/active-window-keybindings/config.json` with `maxPerSection` (1 to 50), `showApp`, `showWindow` and `workspaceBinds`. Missing, invalid or out-of-range values fall back to the defaults.
-- Docs: README and INSTALL.md describe the bar icon first and the hotkey as optional.
+- Docs: README and INSTALL.md describe the bar icon first and the hotkey as optional. The README now says multi-monitor positioning is untested, and has a Credits section (idea and testing by Nitin Kulkarni; code, docs and installer developed with Claude).
 - Tests: 13 config checks and manifest consistency checks (kinds, entry-point files, `barWidget` block, toggle command matches the plugin id).
 
 ## 1.0.4
