@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Data collector for the Active Window Keybindings overlay.
-# Read-only: it only runs `hyprctl` queries and reads JSON/TOML files.
+# Read-only: it only runs `hyprctl` queries and reads JSON/TOML files
+# (apps.json, optional config.json, the theme's colors.toml).
 #
 #   collect.sh window          -> active window geometry + monitor (JSON, {} if none)
 #   collect.sh keys <class>    -> key sections for that window class (JSON)
@@ -62,6 +63,13 @@ case "${1:-}" in
       apps="$(jq -s '[.[] | select(type == "object") | (.apps // [])] | add // []' "${valid[@]}" 2>/dev/null || echo '[]')"
     fi
 
+    # Optional user settings (see README). Missing or invalid -> defaults.
+    config='{}'
+    ucfg="$cfg/active-window-keybindings/config.json"
+    if [[ -f "$ucfg" ]] && jq -e 'type == "object"' "$ucfg" >/dev/null 2>&1; then
+      config="$(jq -c . "$ucfg" 2>/dev/null || echo '{}')"
+    fi
+
     # Theme colors from the active Omarchy theme (with safe fallbacks).
     theme="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/current/theme/colors.toml"
     tomlcolor() {
@@ -75,7 +83,7 @@ case "${1:-}" in
       '{background: ("#" + $b), foreground: ("#" + $f), accent: ("#" + $a)}')"
 
     jq -n --argjson binds "$binds" --argjson apps "$apps" --arg cls "$cls" \
-          --argjson colors "$colors" -f "$DIR/keys.jq" 2>/dev/null \
+          --argjson colors "$colors" --argjson config "$config" -f "$DIR/keys.jq" 2>/dev/null \
       || echo '{"sections":[],"hint":"Could not read keybindings.","hasApp":false}'
     ;;
 

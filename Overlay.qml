@@ -38,7 +38,7 @@ Item {
   property color cAccent: "#7aa2f7"
   property string keysForClass: ""   // class the current `sections` belong to
 
-  readonly property int maxPerSection: 12
+  property int maxPerSection: 12     // overridden by config.json
   readonly property real barMargin: 12
   readonly property string collectScript: decodeURIComponent(
     Qt.resolvedUrl("scripts/collect.sh").toString().replace(/^file:\/\//, ""))
@@ -92,6 +92,7 @@ Item {
     if (!d) return
     root.sections = d.sections || []
     root.hint = d.hint || ""
+    root.maxPerSection = (typeof d.maxPerSection === "number" && d.maxPerSection >= 1) ? Math.floor(d.maxPerSection) : 12
     if (d.colors) {
       root.cBg = d.colors.background || root.cBg
       root.cFg = d.colors.foreground || root.cFg

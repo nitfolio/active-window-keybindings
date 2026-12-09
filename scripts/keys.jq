@@ -1,6 +1,7 @@
 # Builds the key sections for the Active Window Keybindings overlay.
 # Inputs (via --argjson / --arg): $binds (hyprctl binds -j), $apps (app shortcut
-# entries, user entries first), $cls (active window class), $colors.
+# entries, user entries first), $cls (active window class), $colors, $config
+# (optional user settings object from config.json; anything invalid is ignored).
 
 def has_bit($n; $k): ((($n / $k) | floor) % 2) == 1;
 
@@ -130,19 +131,31 @@ def safe_items:
 
 | ( if $app != null then ($app.shortcuts | safe_items) else [] end ) as $appItems
 
+| ( $config | if type == "object" then . else {} end ) as $c
+| ( $c.maxPerSection | if type == "number" and . >= 1 and . <= 50 then floor else 12 end ) as $max
+| ( $c.showApp       | if . == false then false else true end ) as $showApp
+| ( $c.showWindow    | if . == false then false else true end ) as $showWin
+| ( $c.workspaceBinds | if . == false then false else true end ) as $showWs
+| ( if $showWs then $win
+    else ($win | map(select(.desc | ascii_downcase | test("workspace") | not))) end ) as $winShown
+| ( [
+      (if $app != null and $showApp then {title: ($app.name // $cls), items: $appItems} else empty end),
+      (if ($winShown | length) > 0 and $showWin then {title: "Window", items: $winShown} else empty end)
+    ] ) as $sections
+
 | {
     cls: $cls,
     hasApp: ($app != null),
     colors: $colors,
+    maxPerSection: $max,
     hint: (
-      if $app == null and ($win | length) == 0 then
+      if ($sections | length) == 0 and (($app != null and ($showApp | not)) or (($win | length) > 0 and ($showWin | not))) then
+        "All sections are hidden by config.json (~/.config/omarchy/active-window-keybindings/config.json)."
+      elif $app == null and ($win | length) == 0 then
         "No shortcuts known for “\($cls)” and no window keybindings found. Add the app to ~/.config/omarchy/active-window-keybindings/apps.json."
       elif $app == null then
         "No app shortcuts for “\($cls)” yet. Add them in ~/.config/omarchy/active-window-keybindings/apps.json."
       else "" end
     ),
-    sections: [
-      (if $app != null then {title: ($app.name // $cls), items: $appItems} else empty end),
-      (if ($win | length) > 0 then {title: "Window", items: $win} else empty end)
-    ]
+    sections: $sections
   }

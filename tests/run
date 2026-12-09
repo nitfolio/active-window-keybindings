@@ -56,6 +56,32 @@ mkdir -p "$XDG_STATE_HOME/omarchy/current/theme"
 printf 'background = "#1a1b26"\nforeground = "#c0caf5"\naccent = "#7aa2f7"\n' > "$XDG_STATE_HOME/omarchy/current/theme/colors.toml"
 check "keys: reads theme colors.toml"     bash -c "$C keys Alacritty | jq -e '.colors.background==\"#1a1b26\"'"
 
+# config.json (optional user settings)
+CFGDIR="$TMPH/omarchy/active-window-keybindings"; mkdir -p "$CFGDIR"
+setcfg() { printf '%s' "$1" > "$CFGDIR/config.json"; }
+setcfg '{"maxPerSection":5}'
+check "config: maxPerSection is passed on"    bash -c "$C keys Alacritty | jq -e '.maxPerSection==5'"
+setcfg '{"maxPerSection":0}';    check "config: too small -> default 12"   bash -c "$C keys Alacritty | jq -e '.maxPerSection==12'"
+setcfg '{"maxPerSection":500}';  check "config: too large -> default 12"   bash -c "$C keys Alacritty | jq -e '.maxPerSection==12'"
+setcfg '{"maxPerSection":"7"}';  check "config: wrong type -> default 12"  bash -c "$C keys Alacritty | jq -e '.maxPerSection==12'"
+setcfg '{"showWindow":false}'
+check "config: showWindow=false hides Window" bash -c "$C keys Alacritty | jq -e '[.sections[].title] == [\"Terminal\"]'"
+setcfg '{"showApp":false}'
+check "config: showApp=false hides app"       bash -c "$C keys Alacritty | jq -e '[.sections[].title] == [\"Window\"]'"
+setcfg '{"showApp":false,"showWindow":false}'
+check "config: both hidden -> explains why"   bash -c "$C keys Alacritty | jq -e '(.sections|length)==0 and (.hint|test(\"config.json\"))'"
+setcfg '{"workspaceBinds":false}'
+check "config: workspaceBinds=false drops them" bash -c "! $C keys Alacritty | jq -e '.sections[].items[] | select(.desc|test(\"workspace\";\"i\"))'"
+check "config: other window binds remain"     bash -c "$C keys Alacritty | jq -e '[.sections[]|select(.title==\"Window\")|.items[]]|length>3'"
+setcfg 'not json at all'
+check "config: invalid JSON -> defaults"      bash -c "$C keys Alacritty | jq -e '.maxPerSection==12 and (.sections|length)==2'"
+setcfg '[1,2]'
+check "config: non-object -> defaults"        bash -c "$C keys Alacritty | jq -e '.maxPerSection==12 and (.sections|length)==2'"
+setcfg '{"showApp":"no","showWindow":0}'
+check "config: non-boolean ignored"           bash -c "$C keys Alacritty | jq -e '(.sections|length)==2'"
+rm -f "$CFGDIR/config.json"
+check "config: no file -> defaults"           bash -c "$C keys Alacritty | jq -e '.maxPerSection==12 and (.sections|length)==2'"
+
 # no hyprctl at all
 check "no hyprctl: window -> {}"          bash -c "HYPRCTL=/nonexistent $C window | jq -e '.==  {}'"
 check "no hyprctl: keys still answers"    bash -c "HYPRCTL=/nonexistent $C keys Alacritty | jq -e '.sections[0].title==\"Terminal\"'"

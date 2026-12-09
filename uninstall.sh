@@ -8,7 +8,7 @@
 #     The file is rewritten in place, so a symlink to your dotfiles stays a symlink.
 #     The backup is restored if Hyprland rejects the change.
 #   * Nothing is deleted outright: a leftover plugin folder is moved aside.
-#   * Your own ~/.config/omarchy/active-window-keybindings/apps.json is never touched.
+#   * Your own ~/.config/omarchy/active-window-keybindings/ files (apps.json, config.json) are never touched.
 set -uo pipefail
 
 ID="io.github.nitfolio.active-window-keybindings"

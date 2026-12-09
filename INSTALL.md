@@ -144,7 +144,7 @@ After changing `Overlay.qml` by hand, run `omarchy restart shell` (the shell kee
 ~/.config/omarchy/plugins/io.github.nitfolio.active-window-keybindings/uninstall.sh
 ```
 
-This disables and removes the plugin. It removes the hotkey only if the exact two lines the installer added are still there (the marker comment and this plugin's own `o.bind(...)` line); anything else is left in place with a warning. It backs up `bindings.lua` first and restores it if Hyprland rejects the change. Nothing is deleted outright: a leftover plugin folder is moved to a hidden backup. If you added the hotkey by hand, delete that line yourself. Your `~/.config/omarchy/active-window-keybindings/apps.json` is kept.
+This disables and removes the plugin. It removes the hotkey only if the exact two lines the installer added are still there (the marker comment and this plugin's own `o.bind(...)` line); anything else is left in place with a warning. It backs up `bindings.lua` first and restores it if Hyprland rejects the change. Nothing is deleted outright: a leftover plugin folder is moved to a hidden backup. If you added the hotkey by hand, delete that line yourself. Your `~/.config/omarchy/active-window-keybindings/apps.json` and `config.json` are kept.
 
 ---
 
@@ -155,6 +155,7 @@ This disables and removes the plugin. It removes the hotkey only if the exact tw
 | `omarchy: command not found` | You need Omarchy 4.5 or newer. |
 | `plugin '…' is not known; run: omarchy-shell shell rescanPlugins` | Run `omarchy-shell shell rescanPlugins`, then `omarchy plugin enable io.github.nitfolio.active-window-keybindings`, then re-run `./install.sh`. (Fixed in the installer: it now rescans first.) |
 | `omarchy plugin list` doesn't show it | Run `omarchy-shell shell rescanPlugins`, then re-check. Confirm `"id"` in `manifest.json` is `io.github.nitfolio.active-window-keybindings`. |
+| No keyboard icon in the bar right after install | Run `omarchy restart shell`. (The shell can miss the widget if it loads while the plugin folder is still being moved into place.) |
 | Listed but nothing appears on the hotkey | Run `omarchy restart shell`. Then test `omarchy-shell shell toggle io.github.nitfolio.active-window-keybindings`. |
 | Still nothing | `qs log -p "$OMARCHY_PATH/shell" --tail 100` and look for errors mentioning `Overlay.qml`. |
 | Hotkey does nothing but the toggle command works | `hyprctl configerrors`, and check `omarchy menu keybindings --print \| grep -i "active window keybindings"`. Another app may own the chord. |
