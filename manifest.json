@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.nitfolio.active-window-keybindings",
   "name": "Active Window Keybindings",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "author": "Nitin Kulkarni",
   "license": "MIT",
   "description": "A floating, transparent bar under the active window that lists the keybindings relevant to it. Toggle it from a bar icon or an optional hotkey.",

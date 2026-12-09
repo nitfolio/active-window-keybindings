@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+Documentation-only release; no code changes since 1.1.0.
+
+- Docs: INSTALL.md rewritten bar-icon-first (GitHub install first, hotkey and installer as optional sections, Update and Uninstall via `omarchy plugin update/remove`). README Remove section no longer assumes a hotkey.
+
 ## 1.1.0
 
 - New: a bar icon (`BarWidget.qml`, kind `bar-widget`) that toggles the keybindings bar. A fresh `omarchy plugin add --enable` now works with no further setup; the hotkey is optional.

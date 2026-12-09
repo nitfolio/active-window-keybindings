@@ -52,7 +52,7 @@ omarchy menu keybindings --print | grep "SUPER SHIFT + K"
 
 ### Optional: one-command installer
 
-`install.sh` does the same thing and also adds the optional hotkey for you. It stages and validates a copy **before changing anything**, keeps any previous install as a hidden backup instead of deleting it, skips a chord that is already used, backs up `bindings.lua` before appending this plugin's own line, and restores it if Hyprland rejects the change:
+`install.sh` installs from a clone or a download instead of `omarchy plugin add`, and can also add the optional hotkey for you. It stages and validates a copy **before changing anything**, keeps any previous install as a hidden backup instead of deleting it, skips a chord that is already used, backs up `bindings.lua` before appending this plugin's own line, and restores it if Hyprland rejects the change:
 
 ```sh
 git clone https://github.com/nitfolio/active-window-keybindings.git
@@ -125,7 +125,7 @@ omarchy plugin update io.github.nitfolio.active-window-keybindings
 omarchy plugin remove io.github.nitfolio.active-window-keybindings
 ```
 
-Then delete the hotkey line from `~/.config/hypr/bindings.lua` and reload (`hyprctl reload`). If you used `install.sh`, you can run `uninstall.sh` instead; it removes the plugin and only the exact hotkey lines the installer added, with a backup and automatic rollback. Your own `apps.json` and `config.json` are never deleted.
+If you added a hotkey, delete its line from `~/.config/hypr/bindings.lua` and reload (`hyprctl reload`). If you used `install.sh`, you can run `uninstall.sh` instead; it removes the plugin and only the exact hotkey lines the installer added, with a backup and automatic rollback. Your own `apps.json` and `config.json` are never deleted.
 
 ## Safety model
 
