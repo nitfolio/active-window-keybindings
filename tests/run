@@ -60,4 +60,13 @@ check "keys: reads theme colors.toml"     bash -c "$C keys Alacritty | jq -e '.c
 check "no hyprctl: window -> {}"          bash -c "HYPRCTL=/nonexistent $C window | jq -e '.==  {}'"
 check "no hyprctl: keys still answers"    bash -c "HYPRCTL=/nonexistent $C keys Alacritty | jq -e '.sections[0].title==\"Terminal\"'"
 
+# manifest consistency (overlay + bar widget)
+check "manifest: kinds overlay + bar-widget" jq -e '.kinds == ["overlay","bar-widget"]' manifest.json
+check "manifest: entry point files exist"    bash -c "jq -r '.entryPoints[]' manifest.json | while read -r f; do test -f \"\$f\" || exit 1; done"
+check "manifest: barWidget block complete"   jq -e '.barWidget | (.displayName|length>0) and (.category|length>0) and (.allowMultiple|type=="boolean") and (.defaultSection|IN("left","centerBegin","center","centerEnd","tray","right"))' manifest.json
+check "bar widget: pluginId is the manifest id" bash -c "grep -q \"readonly property string pluginId: \\\"\$(jq -r .id manifest.json)\\\"\" BarWidget.qml"
+check "bar widget: toggle uses pluginId"     grep -qF 'omarchy-shell shell toggle " + root.pluginId' BarWidget.qml
+check "bar widget: moduleName is the id"     bash -c "grep -q \"moduleName: \\\"\$(jq -r .id manifest.json)\\\"\" BarWidget.qml"
+check "bar widget: runs only the toggle"     bash -c "[ \$(grep -c 'bar.run(' BarWidget.qml) -eq 1 ] && grep -q 'omarchy-shell shell toggle' BarWidget.qml"
+
 echo; echo "$pass passed, $fail failed"; [[ $fail -eq 0 ]]

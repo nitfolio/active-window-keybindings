@@ -1,6 +1,6 @@
 # Active Window Keybindings
 
-A floating, transparent bar at the bottom of the active window that lists the keybindings relevant to it. Press one hotkey to show it, press it again to hide it.
+A floating, transparent bar at the bottom of the active window that lists the keybindings relevant to it. Click the bar icon (or press an optional hotkey) to show it, and again to hide it.
 
 ![Active Window Keybindings over a terminal](preview.png)
 
@@ -11,6 +11,7 @@ A floating, transparent bar at the bottom of the active window that lists the ke
 - **Tidy output**: number-row binds collapse to `Super+Shift+1…0`, arrow binds to `Super+←/→/↑/↓`, and workspace binds are listed last.
 - **Stays out of the way**: click-through, never takes keyboard focus, and follows the active window (focus change, move, resize) on whichever monitor it is on.
 - **Themed**: colors come from the active Omarchy theme.
+- **Zero setup**: installing adds a keyboard icon to your bar; click it to toggle. A hotkey is optional.
 - **Read-only**: no network access, no telemetry, nothing written to disk.
 
 ## Requirements
@@ -25,7 +26,11 @@ A floating, transparent bar at the bottom of the active window that lists the ke
 omarchy plugin add https://github.com/nitfolio/active-window-keybindings.git --enable
 ```
 
-Plugins cannot bind keys themselves, so add the hotkey. Append one line to `~/.config/hypr/bindings.lua`:
+That's it. A keyboard icon appears on the right of your bar; click it to show or hide the keybindings bar. (Move or remove the icon from *Setup > Plugins* in the Omarchy menu.)
+
+### Optional: add a hotkey
+
+Plugins cannot bind keys themselves, so a hotkey is a one-line addition to `~/.config/hypr/bindings.lua`:
 
 ```lua
 o.bind("SUPER + SHIFT + K", "Active window keybindings", "omarchy-shell shell toggle io.github.nitfolio.active-window-keybindings")
@@ -46,7 +51,7 @@ omarchy menu keybindings --print | grep "SUPER SHIFT + K"
 
 ### Optional: one-command installer
 
-`install.sh` does the same thing and also adds the hotkey for you. It stages and validates a copy **before changing anything**, keeps any previous install as a hidden backup instead of deleting it, skips a chord that is already used, backs up `bindings.lua` before appending this plugin's own line, and restores it if Hyprland rejects the change:
+`install.sh` does the same thing and also adds the optional hotkey for you. It stages and validates a copy **before changing anything**, keeps any previous install as a hidden backup instead of deleting it, skips a chord that is already used, backs up `bindings.lua` before appending this plugin's own line, and restores it if Hyprland rejects the change:
 
 ```sh
 git clone https://github.com/nitfolio/active-window-keybindings.git
@@ -106,7 +111,7 @@ Then delete the hotkey line from `~/.config/hypr/bindings.lua` and reload (`hypr
 Plugins run unsandboxed inside the Omarchy shell, so review the code before enabling it. This one is small:
 
 - `scripts/collect.sh` runs read-only `hyprctl activewindow`, `hyprctl monitors` and `hyprctl binds` queries and reads `apps.json` and the theme's `colors.toml`. It uses `jq` to build the list.
-- `Overlay.qml` draws the bar and runs only that script.
+- `Overlay.qml` draws the bar and runs only that script. `BarWidget.qml` is a bar icon whose only action is `omarchy-shell shell toggle <this plugin's id>`.
 - No network access, no `sudo`, no downloads, no files written, and no changes to your configuration.
 - `install.sh` is optional and is the only thing that edits a user file: `~/.config/hypr/bindings.lua`, with a timestamped, verified backup (no backup, no edit) and automatic rollback, only when you run it, never with `--no-bind`, and it appends only its own two lines. The file is edited in place, so a symlinked `bindings.lua` (dotfiles) stays a symlink. It does not delete existing installs; it moves them to a hidden backup. `uninstall.sh` removes only those exact lines.
 

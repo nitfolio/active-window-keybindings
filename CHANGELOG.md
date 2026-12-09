@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- New: a bar icon (`BarWidget.qml`, kind `bar-widget`) that toggles the keybindings bar. A fresh `omarchy plugin add --enable` now works with no further setup; the hotkey is optional.
+- Docs: README and INSTALL.md describe the bar icon first and the hotkey as optional.
+- Tests: manifest consistency checks (kinds, entry-point files, `barWidget` block, toggle command matches the plugin id).
+
 ## 1.0.4
 
 - Second security review round on `bindings.lua` handling:

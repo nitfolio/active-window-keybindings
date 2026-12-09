@@ -15,7 +15,7 @@ cd active-window-keybindings
 ./install.sh
 ```
 
-(From a downloaded zip instead: `unzip active-window-keybindings-1.0.4.zip && cd active-window-keybindings && ./install.sh`.)
+(From a downloaded zip instead: `unzip active-window-keybindings-1.1.0.zip && cd active-window-keybindings && ./install.sh`.)
 
 The installer is careful about your existing setup:
 
@@ -43,7 +43,7 @@ Then focus any window and press **Super+Shift+K**. A translucent bar appears at 
 
 ```bash
 # 1. Put the plugin in place
-unzip active-window-keybindings-1.0.4.zip -d /tmp
+unzip active-window-keybindings-1.1.0.zip -d /tmp
 mkdir -p ~/.config/omarchy/plugins
 cp -r /tmp/active-window-keybindings ~/.config/omarchy/plugins/io.github.nitfolio.active-window-keybindings
 chmod +x ~/.config/omarchy/plugins/io.github.nitfolio.active-window-keybindings/scripts/collect.sh
@@ -74,7 +74,7 @@ omarchy restart shell
 omarchy plugin add https://github.com/nitfolio/active-window-keybindings.git --enable
 ```
 
-`omarchy plugin add` does not run install hooks, so it does not add the hotkey. Do step 4 of section B yourself.
+A keyboard icon appears in your bar and toggles the keybindings bar when clicked, so no further setup is needed. `omarchy plugin add` does not run install hooks, so it does not add the optional hotkey; do step 4 of section B yourself if you want one.
 
 ---
 
@@ -85,7 +85,7 @@ omarchy plugin list --json | jq '.[] | select(.id=="io.github.nitfolio.active-wi
 omarchy menu keybindings --print | grep -i "active window keybindings"
 ```
 
-You should see `"enabled": true`, `"kinds": ["overlay"]`, and the line `SUPER SHIFT + K → Active window keybindings`.
+You should see `"enabled": true`, `"kinds": ["overlay", "bar-widget"]`, and the line `SUPER SHIFT + K → Active window keybindings`.
 
 You can also toggle it without the hotkey:
 
